@@ -1,4 +1,8 @@
 import "./core/agent.test.js";
+import "./core-v2/store.test.js";
+import "./core-v2/projection.test.js";
+import "./core-v2/agent.test.js";
+import "./core-v2/openai-stream.test.js";
 import "./prompt.test.js";
 import "./tools.test.js";
 import "./session.test.js";
