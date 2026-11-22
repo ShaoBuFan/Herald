@@ -191,6 +191,7 @@ export function App({
 
       if (lastWasEnter.current) {
         lastWasEnter.current = false;
+        setInput("");
         void submit(prompt);
         return;
       }

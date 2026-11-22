@@ -233,6 +233,12 @@ test("App submits a prompt on double Enter and renders the reply", async () => {
 
   const frame = stripAnsi(lastFrame() ?? "");
   assert.match(frame, /> 你好/);
+  // 回归：提交后输入框应清空，帧里只保留 transcript 中的那一处。
+  assert.equal(
+    frame.split("> 你好").length - 1,
+    1,
+    "提交后输入框不应残留已发送的文字",
+  );
   assert.match(frame, /完成/);
   assert.match(frame, /Thought for/);
   assert.match(frame, /Cogitated for/);
