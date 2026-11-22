@@ -39,6 +39,7 @@ ReAct 这条线的三份文件**不是并列的**，而是一条主线的三段�
 | 文件 | 讲什么 | 规模 | 证据层级 |
 |---|---|---|---|
 | [`codex-pi-architecture.md`](codex-pi-architecture.md) | Codex 与 Pi 的内核、协议、工具并发、权限/沙箱、会话持久化对照；以及 CodeCLI 当前所处的位置 | 590 行 | **源码级静态阅读，未运行、未实测** |
+| [`aslead-chatgpt-plugin.md`](aslead-chatgpt-plugin.md) | Mattermost aslead-chatgpt 插件的调查：契约（代码级一手）、NRI aslead 归属判断、fake:mm 保真度对照 | ~120 行 | **代码级一手 + 页面级一手（NRI 官网）+ 搜索级线索；插件本身无公开源码/文档** |
 
 **为什么单列**：它的证据来自两个仓库的源码与仓库内文档，不是论文；结论的时效性也更短（Codex 迭代很快）。不要把它和 ReAct 线的 PDF 级结论混在一起引用。
 
