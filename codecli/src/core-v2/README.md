@@ -42,7 +42,7 @@ v1 与 app 层任何一行**的前提下，把 [`docs/decisions/README.md`](../.
 
 ```bash
 cd codecli
-pnpm test        # 全部离线测试（含 core-v2 的 31 个）
+pnpm test        # 全部离线测试（含 core-v2 的 40 个）
 pnpm typecheck   # tsc --noEmit
 ```
 
@@ -78,7 +78,7 @@ terminate 整批一致、unknown_tool / invalid_args / denied 的结构化回灌
 - **schema 校验**：工具参数只做 JSON 对象解析，JSON Schema 校验留给工具自查
   （v1 同）；Pi 用 TypeBox、Codex 用 serde 的方案在 README 待决清单层面再议。
 - **auto compaction**：只有手动 `compact()`；阈值判断、自动触发是阶段三的事。
-- **follow-up 队列**：steering 有了（运行中插话），「agent 停下之后的续话」没有。
+- **follow-up 队列**：steering 有了（**轮界插话**：每轮请求前排空生效；纯文本终稿那一轮里的插话要等下一次 run），「插话打断当前轮」与「agent 停下之后的续话」没有（待决清单 0012）。
 - **afterToolCall 钩子**：只有执行前的 authz 缝；结果改写钩子未做。
 - **权限模式策略**：manual/accept/plan/auto 仍在 app 层（v1 的 `modes.ts`）；
   v2 只提供 `authz` 缝——策略不进内核是本目录的立场，不是疏忽。
@@ -88,8 +88,16 @@ terminate 整批一致、unknown_tool / invalid_args / denied 的结构化回灌
 ## 已知的取舍与风险
 
 - **日志一致性弱于工业级**：追加即落盘靠 `fs.appendFile`，没有 fsync/写前
-  tmp+rename。崩溃容忍依赖「尾部半行丢弃」。要更强保证，换 `open + write`
-  带校验和即可，接口不变。
+  tmp+rename。写失败**不再静默**——`run()` 与 `compact()` 出口经 `settle()`
+  把写错误上抛（内存态分叉会被如实暴露，不是悄悄掩盖）；崩溃容忍仍依赖
+  「尾部半行丢弃」。要更强保证，换 `open + write` 带校验和即可，接口不变。
+- **批次结果整批延迟落盘**：源序落盘把整批结果攒到批次结束一次写——进程死在
+  批次中间会连已完成工具的结果一起丢（下次 run 修复成 aborted）。逐条就绪
+  即写能保住已完成项，但需要另解「按 assistant 源序落盘」的问题。
+- **authz 崩溃按 fail-closed 处理**：authz 抛异常时拒绝执行并如实回灌
+  （outcome=denied），异常不炸出循环——内核的保证是「副作用发生前外部有
+  机会说不」，检查本身失败时这个保证不成立。authz 的取消语义（审批等待
+  期间 abort 怎么办）另见待决清单 0013。
 - **压缩摘要在 wire 上是 system 消息**：位置在对话中段。OpenAI 接受；
   DeepSeek 建议 system 在首位——严格 provider 可能需要 adapter 把中段
   system 转成 user 包一层。这是投影/adapter 分工的展示位。

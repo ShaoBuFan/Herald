@@ -29,7 +29,12 @@ export type AuthzFn = (
   request: AuthzRequest,
 ) => Promise<AuthzDecision> | AuthzDecision;
 
-/** 内核发给 UI 的运行时事件。它是 UI 流，不是日志——顺序按完成序，别拿它当审计。 */
+/**
+ * 内核发给 UI 的运行时事件。它是 UI 流，不是日志——顺序按完成序，别拿它当审计。
+ * 终态契约：每个 run 以 run_finished / run_failed 恰好其一收尾
+ * （aborted 与 max_rounds 也发 run_finished——它们是「这轮结束了」，
+ * 不是「这轮失败了」）。落盘失败不走事件流，走 run() 的 Promise 拒绝。
+ */
 export type AgentEvent =
   | { type: "run_started"; prompt: string }
   | { type: "assistant_delta"; kind: "text" | "thinking"; delta: string }
@@ -91,7 +96,7 @@ export class KernelAgent {
   private readonly steerQueue: string[] = [];
   private abortController: AbortController | null = null;
   private running = false;
-  private lastLoadout: readonly string[] = [];
+  private lastLoadout: readonly string[];
 
   constructor(options: KernelAgentOptions) {
     this.store = options.store;
@@ -102,6 +107,9 @@ export class KernelAgent {
     this.maxRounds = options.maxRounds ?? DEFAULT_MAX_ROUNDS;
     this.onEvent = options.onEvent;
     this.registry = new ToolRegistry(options.tools ?? []);
+    // 从日志恢复上次记录的工具集（与 recordModelIfChanged 同一思路）：
+    // 否则每次进程重启都会重复记一条「全部新增」的 loadout 事件。
+    this.lastLoadout = lastLoadoutFromLog(options.store.events);
   }
 
   isRunning(): boolean {
@@ -149,7 +157,17 @@ export class KernelAgent {
         content: trimmed,
         source: "user",
       });
-      return await this.turnLoop(controller.signal);
+      let result: RunResult;
+      try {
+        result = await this.turnLoop(controller.signal);
+      } finally {
+        // 循环从哪条路径退出（completed/aborted/error/异常）都要把挂起的
+        // 落盘等完。「日志为真相」的立场下，写失败不能被静默吞掉——
+        // 否则内存态照常前进，日志悄悄缺行，分叉在中间、loadFile 查不出来。
+        // 落盘失败以 run() 的 Promise 拒绝上抛，不挤占事件流的终态契约。
+        await this.store.settle();
+      }
+      return result;
     } finally {
       this.running = false;
       this.abortController = null;
@@ -165,6 +183,11 @@ export class KernelAgent {
     summary: string;
     keepLastUserMessages?: number;
   }): Promise<void> {
+    // 运行中压缩会制造错位：app 层的摘要对应调用时刻的快照，而日志还在
+    // 继续追加（批次结果要等批次结束才落盘），下一轮投影会在半途切换视图。
+    if (this.running) {
+      throw new Error("compact 不能在运行中调用：摘要快照与日志追加会错位");
+    }
     const summary = options.summary.trim();
     if (!summary) {
       throw new Error("compact: summary 不能为空");
@@ -180,6 +203,7 @@ export class KernelAgent {
       summary,
       firstKeptEventId,
     });
+    await this.store.settle();
   }
 
   private emit(event: AgentEvent): void {
@@ -296,6 +320,7 @@ export class KernelAgent {
         return { text: draft.text, stopKind: "error", rounds: round };
       }
       if (draft.stopReason === "aborted" || signal.aborted) {
+        this.emit({ type: "run_finished", text: draft.text });
         return { text: draft.text, stopKind: "aborted", rounds: round };
       }
       if (draft.toolCalls.length === 0) {
@@ -314,6 +339,7 @@ export class KernelAgent {
       }
     }
 
+    this.emit({ type: "run_finished", text: lastText });
     return { text: lastText, stopKind: "max_rounds", rounds: this.maxRounds };
   }
 
@@ -416,6 +442,7 @@ export class KernelAgent {
       }
     }
 
+    const seenCallIds = new Set<string>();
     const toolCalls = order
       .map((slot) => {
         const entry = slots.get(slot);
@@ -428,7 +455,16 @@ export class KernelAgent {
           argumentsText: entry.argumentsText,
         };
       })
-      .filter((call): call is ToolCallRecord => call !== null);
+      .filter((call): call is ToolCallRecord => call !== null)
+      // 模型偶尔会对不同 slot 重复同一 callId：重复条目会让半配对修复
+      // （按 callId 记账）与下一轮的 tool 配对双双错位，只认第一次声明。
+      .filter((call) => {
+        if (seenCallIds.has(call.callId)) {
+          return false;
+        }
+        seenCallIds.add(call.callId);
+        return true;
+      });
 
     const text = textParts.join("");
     const thinking = thinkingParts.join("");
@@ -536,10 +572,24 @@ export class KernelAgent {
       }
 
       if (this.authz) {
-        const decision = await this.authz({
-          toolName: call.name,
-          arguments: args,
-        });
+        let decision: AuthzDecision;
+        try {
+          decision = await this.authz({
+            toolName: call.name,
+            arguments: args,
+          });
+        } catch (error) {
+          // 内核对权限缝的保证是「副作用发生前外部有机会说不」；
+          // authz 自身失败时这个保证无法成立，按 fail-closed 处理：
+          // 拒绝执行、异常如实回灌，而不是把异常炸出循环。
+          prepared.push({
+            call,
+            kind: "final",
+            outcome: "denied",
+            content: `权限检查失败（authz 抛出异常），按拒绝处理：${errorMessage(error)}`,
+          });
+          continue;
+        }
         if (decision.decision === "deny") {
           prepared.push({
             call,
@@ -717,14 +767,14 @@ function abortedRecord(call: ToolCallRecord): ToolResultRecord {
   };
 }
 
-/** 压缩切点：倒数第 keep 条 user_message 的 id；没有则 null（全量替代）。 */
+/** 压缩切点：倒数第 keep 条真实用户输入（source=user，steer 不计）的 id；没有则 null（全量替代）。 */
 function cutEventId(
   events: readonly KernelEvent[],
   keep: number,
 ): string | null {
   const userIds: string[] = [];
   for (const event of events) {
-    if (event.type === "user_message") {
+    if (event.type === "user_message" && event.source === "user") {
       userIds.push(event.id);
     }
   }
@@ -737,6 +787,19 @@ function cutEventId(
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** 从日志恢复上次记录的工具集，重启后不重复记一条「全部新增」的 loadout 事件。 */
+function lastLoadoutFromLog(
+  events: readonly KernelEvent[],
+): readonly string[] {
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index];
+    if (event?.type === "tool_loadout_changed") {
+      return event.active;
+    }
+  }
+  return [];
 }
 
 // 供 projection 的类型引用（仅类型依赖，无运行时耦合）。

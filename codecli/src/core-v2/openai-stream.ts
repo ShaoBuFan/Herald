@@ -209,17 +209,24 @@ export class OpenAIStreamAdapter {
     }
 
     // 流尾：凑齐的工具调用按 wire index 顺序补发权威值。
-    const orderedSlots = [...slots.entries()]
-      .sort(([left], [right]) => left - right)
-      .map(([wireIndex, slot], slotIndex) => ({ wireIndex, slot, slotIndex }));
+    // slot 必须沿用 wireIndex 原值、不得重编号——内核靠 slot 号把
+    // completed 与此前 declared/arguments_delta 关联，重编号会被当成新调用。
+    const orderedSlots = [...slots.entries()].sort(
+      ([left], [right]) => left - right,
+    );
 
-    for (const { slot, slotIndex } of orderedSlots) {
+    for (const [wireIndex, slot] of orderedSlots) {
+      // 从未凑齐 id+name 的 slot（坏流）不发明调用：没有名字的调用既无法
+      // 执行，也无法在下一轮 wire 上合法配对，丢弃比编造 callId 更安全。
+      if (!slot.declared) {
+        continue;
+      }
       const call: ToolCallRecord = {
-        callId: slot.callId || `call_${slotIndex}`,
+        callId: slot.callId,
         name: slot.name,
         argumentsText: slot.argumentsText || "{}",
       };
-      yield { type: "tool_call_completed", slot: slotIndex, call };
+      yield { type: "tool_call_completed", slot: wireIndex, call };
     }
 
     yield {

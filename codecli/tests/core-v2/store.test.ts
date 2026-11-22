@@ -101,6 +101,21 @@ test("崩溃容忍：尾部半行被丢弃，中间损坏行抛错", async () =>
   await assert.rejects(() => EventStore.loadFile(broken), /损坏行/);
 });
 
+test("逐字段校验：中间行缺字段按损坏行抛错", async () => {
+  const file = await tempFile();
+  const first = userEvent("第一条");
+  const second = userEvent("第二条");
+  // 合法 JSON、公共头齐全，但 tool_result 缺 callId/content——
+  // 只验公共头的旧校验会放它入日志，崩在很后面的 projection。
+  const missing = '{"type":"tool_result","id":"x","timestamp":1}';
+  await writeFile(
+    file,
+    `${JSON.stringify(first)}\n${missing}\n${JSON.stringify(second)}\n`,
+    "utf8",
+  );
+  await assert.rejects(() => EventStore.loadFile(file), /损坏行/);
+});
+
 test("forkFrom 取前缀；未知 id 抛错", () => {
   const store = EventStore.start();
   const user = userEvent("hello");

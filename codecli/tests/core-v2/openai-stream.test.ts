@@ -233,3 +233,35 @@ test("buildChatPayload：无工具时不发 tools 字段", () => {
   assert.equal(payload["tool_choice"], undefined);
   assert.equal(payload["stream"], true);
 });
+
+test("流尾补发：slot 沿用 wireIndex，未凑齐 id+name 的 slot 丢弃", async () => {
+  const lines = [
+    // wire index 有空洞（2 而非 0）：尾部不得把它重编号成 0
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":2,"id":"call_gap","function":{"name":"read_file"}}]}}]}',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":2,"function":{"arguments":"{}"}}]}}]}',
+    // 只有 arguments 分片、从未凑齐 id+name：尾部不得发明调用
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":5,"function":{"arguments":"{\\"x\\":1}"}}]}}]}',
+    "data: [DONE]",
+  ];
+  const { transport } = makeTransport(lines);
+  const adapter = new OpenAIStreamAdapter({
+    baseUrl: "https://api.example.com/v1",
+    apiKey: "key",
+    model: "m",
+    transport,
+  });
+
+  const events = await collect(adapter, { system: "s", messages: [], tools: [] });
+
+  const completed = events.filter(
+    (event): event is Extract<StreamEvent, { type: "tool_call_completed" }> =>
+      event.type === "tool_call_completed",
+  );
+  assert.equal(completed.length, 1);
+  assert.equal(completed[0]?.slot, 2);
+  assert.equal(completed[0]?.call.callId, "call_gap");
+  assert.equal(completed[0]?.call.name, "read_file");
+
+  const last = events[events.length - 1];
+  assert.ok(last && last.type === "completed");
+});

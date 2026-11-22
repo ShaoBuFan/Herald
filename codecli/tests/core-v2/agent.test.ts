@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mkdtemp } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 
 import {
   EventStore,
@@ -606,4 +609,211 @@ test("forkFrom 之后内核可以从截断点继续跑", async () => {
     request.messages.map((message) => message.role),
     ["user", "assistant", "user"],
   );
+});
+
+test("落盘失败：run() 以写错误拒绝，内存日志完好", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "core-v2-agent-"));
+  // 指向不存在目录：每次 appendFile 都失败，writeError 被 settle 统一上抛。
+  const store = EventStore.start({
+    file: path.join(dir, "missing", "session.jsonl"),
+  });
+  const { agent, adapter } = makeAgent(
+    [[{ type: "text_delta", delta: "答" }, { type: "completed", stopReason: "stop" }]],
+    { store },
+  );
+
+  await assert.rejects(() => agent.run("你好"), /ENOENT/);
+  assert.equal(agent.isRunning(), false);
+  // 循环本身跑完了，内存态完好——分叉不允许被静默掩盖，错误走 run() 拒绝。
+  assert.deepEqual(
+    agent.store.events.map((event) => event.type),
+    ["session_started", "user_message", "tool_loadout_changed", "assistant_message"],
+  );
+  assert.equal(adapter.requests.length, 1);
+});
+
+test("authz 崩溃按 fail-closed 处理：denied 回灌，循环不中断", async () => {
+  const { agent } = makeAgent(
+    [
+      [completedCall(0, "call_1", "read_file"), { type: "completed", stopReason: "stop" }],
+      [{ type: "text_delta", delta: "不执行了" }, { type: "completed", stopReason: "stop" }],
+    ],
+    {
+      authz: () => {
+        throw new Error("审批 UI 崩了");
+      },
+    },
+  );
+
+  const result = await agent.run("读文件");
+
+  assert.equal(result.stopKind, "completed");
+  const toolResult = agent.store.events.find(
+    (event): event is Extract<KernelEvent, { type: "tool_result" }> =>
+      event.type === "tool_result",
+  );
+  assert.ok(toolResult);
+  assert.equal(toolResult.outcome, "denied");
+  assert.match(toolResult.content, /权限检查失败/);
+  assert.match(toolResult.content, /审批 UI 崩了/);
+});
+
+test("终态事件统一：aborted 与 max_rounds 也发 run_finished", async () => {
+  let resolveDelta: () => void = () => {};
+  const firstDelta = new Promise<void>((resolve) => {
+    resolveDelta = resolve;
+  });
+  const stallScript: Script = (signal) =>
+    (async function* () {
+      yield { type: "text_delta", delta: "一半" };
+      await new Promise<void>((resolve) => {
+        if (signal?.aborted) {
+          resolve();
+          return;
+        }
+        signal?.addEventListener("abort", () => resolve(), { once: true });
+      });
+    })();
+
+  const events: AgentEvent[] = [];
+  const agent = new KernelAgent({
+    store: EventStore.start(),
+    adapter: new ScriptedStreamAdapter([stallScript]),
+    system: "测试系统提示",
+    tools: [makeTool("read_file")],
+    onEvent: (event) => {
+      events.push(event);
+      if (event.type === "assistant_delta") {
+        resolveDelta();
+      }
+    },
+  });
+
+  const runPromise = agent.run("长任务");
+  await firstDelta;
+  agent.abort();
+  await runPromise;
+  const last = events[events.length - 1];
+  assert.ok(last && last.type === "run_finished");
+
+  const exhausted = makeAgent(
+    [[completedCall(0, "call_1", "read_file"), { type: "completed", stopReason: "stop" }]],
+    { maxRounds: 1 },
+  );
+  await exhausted.agent.run("死循环");
+  const lastOfMax = exhausted.events[exhausted.events.length - 1];
+  assert.ok(lastOfMax && lastOfMax.type === "run_finished");
+});
+
+test("重复 callId：只认第一次声明，配对不错位", async () => {
+  const { agent } = makeAgent([
+    [
+      completedCall(0, "call_dup", "read_file", '{"path":"a"}'),
+      completedCall(1, "call_dup", "read_file", '{"path":"b"}'),
+      { type: "completed", stopReason: "stop" },
+    ],
+    [{ type: "text_delta", delta: "ok" }, { type: "completed", stopReason: "stop" }],
+  ]);
+
+  const result = await agent.run("重复调用");
+
+  assert.equal(result.stopKind, "completed");
+  const drafts = agent.store.events.filter(
+    (event): event is Extract<KernelEvent, { type: "assistant_message" }> =>
+      event.type === "assistant_message" && event.toolCalls.length > 0,
+  );
+  assert.equal(drafts.length, 1);
+  assert.deepEqual(
+    drafts[0]?.toolCalls.map((call) => call.callId),
+    ["call_dup"],
+  );
+  const results = agent.store.events.filter(
+    (event): event is Extract<KernelEvent, { type: "tool_result" }> =>
+      event.type === "tool_result",
+  );
+  assert.equal(results.length, 1);
+  assert.equal(results[0]?.callId, "call_dup");
+  assert.match(results[0]?.content ?? "", /"path":"a"/);
+});
+
+test("compact 不能在运行中调用", async () => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const hangingScript: Script = () =>
+    (async function* () {
+      yield { type: "text_delta", delta: "进行中" };
+      await gate;
+    })();
+
+  const { agent } = makeAgent([hangingScript]);
+
+  const runPromise = agent.run("长任务");
+  await assert.rejects(
+    () => agent.compact({ summary: "运行中压缩" }),
+    /运行中/,
+  );
+  release();
+  await runPromise;
+});
+
+test("压缩切点不计 steer：保留区间以真实用户输入为界", async () => {
+  const { agent, adapter } = makeAgent([
+    [{ type: "text_delta", delta: "答一" }, { type: "completed", stopReason: "stop" }],
+    [{ type: "text_delta", delta: "答二" }, { type: "completed", stopReason: "stop" }],
+    [{ type: "text_delta", delta: "答三" }, { type: "completed", stopReason: "stop" }],
+  ]);
+
+  await agent.run("第一问");
+  // steer 在 run2 的第一轮排空，落在「第二问」之后。
+  agent.steer("遗留插话");
+  await agent.run("第二问");
+  await agent.compact({ summary: "第一问的摘要", keepLastUserMessages: 1 });
+  await agent.run("第三问");
+
+  const thirdRequest = adapter.requests[2];
+  assert.ok(thirdRequest);
+  const userContents = thirdRequest.messages
+    .filter((message) => message.role === "user")
+    .map((message) => (message.role === "user" ? message.content : ""));
+  // 切点是「第二问」而非 steer：第一问被摘要替代，第二问与插话都保留。
+  assert.deepEqual(userContents, ["第二问", "遗留插话", "第三问"]);
+});
+
+test("loadout 记账从日志恢复：重启后不重复记「全部新增」", async () => {
+  const store = EventStore.start();
+  store.append({
+    type: "tool_loadout_changed",
+    id: makeEventId(),
+    timestamp: Date.now(),
+    active: ["read_file"],
+    added: ["read_file"],
+    removed: [],
+  });
+  const { agent } = makeAgent(
+    [[{ type: "text_delta", delta: "ok" }, { type: "completed", stopReason: "stop" }]],
+    { store },
+  );
+
+  await agent.run("重启后的第一轮");
+
+  let loadouts = agent.store.events.filter(
+    (event): event is Extract<KernelEvent, { type: "tool_loadout_changed" }> =>
+      event.type === "tool_loadout_changed",
+  );
+  // 工具集与日志一致：只有预置那条，没有新记录。
+  assert.equal(loadouts.length, 1);
+
+  agent.registry.register(makeTool("grep"));
+  await agent.run("第二轮");
+  loadouts = agent.store.events.filter(
+    (event): event is Extract<KernelEvent, { type: "tool_loadout_changed" }> =>
+      event.type === "tool_loadout_changed",
+  );
+  assert.equal(loadouts.length, 2);
+  const second = loadouts[1];
+  assert.ok(second);
+  assert.deepEqual(second.added, ["grep"]);
+  assert.deepEqual(second.removed, []);
 });

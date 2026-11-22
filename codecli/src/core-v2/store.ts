@@ -59,7 +59,7 @@ export class EventStore {
         );
         if (!isTrailingPartial) {
           throw new Error(
-            `事件日志存在损坏行（${filePath}:${index + 1}）， refusing to load`,
+            `事件日志存在损坏行（${filePath}:${index + 1}），拒绝加载`,
           );
         }
         break;
@@ -123,7 +123,94 @@ function parseEventLine(line: string): KernelEvent {
   ) {
     throw new Error("不是合法的事件行");
   }
+  const record = value as Record<string, unknown>;
+  validateEventBody(record);
   return value as KernelEvent;
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString);
+}
+
+/**
+ * 逐字段校验。只验 type/id/timestamp 的公共头不够：一行缺 callId 的
+ * tool_result 会顺利入日志，崩在很后面的 projection 里——损坏必须在
+ * 行上定位。只查结构与字段类型，不做枚举 policing（给日志格式留演进余地）。
+ */
+function validateEventBody(value: Record<string, unknown>): void {
+  switch (value["type"]) {
+    case "session_started":
+      return;
+    case "user_message":
+      if (!isString(value["content"]) || !isString(value["source"])) {
+        break;
+      }
+      return;
+    case "assistant_message": {
+      const calls = value["toolCalls"];
+      const callsOk =
+        Array.isArray(calls) &&
+        calls.every(
+          (call) =>
+            typeof call === "object" &&
+            call !== null &&
+            isString((call as Record<string, unknown>)["callId"]) &&
+            isString((call as Record<string, unknown>)["name"]) &&
+            isString((call as Record<string, unknown>)["argumentsText"]),
+        );
+      if (
+        !isString(value["text"]) ||
+        !isString(value["thinking"]) ||
+        !callsOk ||
+        !isString(value["stopReason"])
+      ) {
+        break;
+      }
+      return;
+    }
+    case "tool_result":
+      if (
+        !isString(value["callId"]) ||
+        !isString(value["toolName"]) ||
+        !isString(value["outcome"]) ||
+        !isString(value["content"])
+      ) {
+        break;
+      }
+      return;
+    case "tool_loadout_changed":
+      if (
+        !isStringArray(value["active"]) ||
+        !isStringArray(value["added"]) ||
+        !isStringArray(value["removed"])
+      ) {
+        break;
+      }
+      return;
+    case "model_changed":
+      if (!isString(value["model"])) {
+        break;
+      }
+      return;
+    case "compacted":
+      if (
+        !isString(value["summary"]) ||
+        !(
+          value["firstKeptEventId"] === null ||
+          isString(value["firstKeptEventId"])
+        )
+      ) {
+        break;
+      }
+      return;
+    default:
+      break;
+  }
+  throw new Error(`不是合法的 ${String(value["type"])} 事件`);
 }
 
 /**

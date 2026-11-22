@@ -13,6 +13,9 @@ import type { ProjectionRequest } from "./projection.js";
  * - stream 不得抛错（AbortError 除外，见下）；失败用 `failed` 事件收尾。
  * - `completed` / `failed` 恰好其一出现一次，且是最后一个事件。
  * - 每个 slot 必须先 `tool_call_declared` 才会有 `tool_call_arguments_delta`。
+ * - 同一调用的 slot 号在整个流内保持一致：`tool_call_completed` 不得重编号
+ *   （内核按 slot 号把 completed 与 declared/arguments_delta 关联）。
+ *   只发 completed、不发 declared 的极简 adapter 也合法。
  * - 被中止时允许静默结束（不发 completed/failed）——内核据此判 aborted。
  * - `tool_call_completed` 的 call 是权威值：内核不做 index 累加，只认它。
  */
