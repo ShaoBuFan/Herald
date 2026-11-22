@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 
 import { APP_DATA_DIR } from "../paths.js";
+import { resolveModelPromptNotes } from "./mattermost-protocol.js";
 
 export interface AccountConfig {
   CSRF_TOKEN: string;
@@ -70,6 +71,14 @@ export class AppState {
 
   get current_model_name(): string {
     return this.currentModel.MODEL_NAME;
+  }
+
+  /**
+   * 当前模型的提示词定制（config 的 PROMPT_PROFILE/PROMPT_NOTES 解析结果；
+   * 空串表示不注入）。随 setCurrentModel 切换，下一轮请求即生效。
+   */
+  get current_model_prompt_notes(): string {
+    return resolveModelPromptNotes(this.currentModel);
   }
 
   setCurrentModel(model: ModelConfig): void {

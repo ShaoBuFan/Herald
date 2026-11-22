@@ -27,6 +27,11 @@ export interface MattermostState {
   current_account: MattermostAccount;
   current_model_key: string;
   current_model_name: string;
+  /**
+   * 按模型定制的提示词（config 的 PROMPT_PROFILE/PROMPT_NOTES 解析结果）。
+   * 可选：缺省或空串时不注入。
+   */
+  current_model_prompt_notes?: string;
 }
 
 export interface MattermostConfig {
@@ -150,7 +155,16 @@ export class MattermostModel implements ModelAdapter {
       system: request.system,
       tools: request.tools,
     });
-    const systemContent = this.promptRegistry.render(context);
+    let systemContent = this.promptRegistry.render(context);
+    // 按模型定制提示词：「模型注意事项」追加在系统提示最末尾
+    // （协议规则与示例之后——末尾位置的指令对遵从度影响最大）。
+    const notes = this.state.current_model_prompt_notes?.trim();
+    if (notes) {
+      const base = systemContent.trimEnd();
+      systemContent = base
+        ? `${base}\n\n## 模型注意事项\n${notes}`
+        : `## 模型注意事项\n${notes}`;
+    }
     const payload = MattermostModel.wireMessages(
       systemContent,
       renderTextMessages(request.messages),

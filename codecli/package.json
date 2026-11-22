@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "tsx src/main.tsx",
     "dev:deepseek": "tsx src/deepseek.tsx",
+    "fake:mm": "tsx src/fake-mattermost-server.ts",
     "probe": "tsx src/probe.tsx",
     "test": "node --import tsx --test tests/run-tests.ts",
     "typecheck": "tsc --noEmit"

@@ -21,6 +21,7 @@ cd codecli
 pnpm install
 pnpm dev:deepseek      # DeepSeek / OpenAI 兼容入口（原生 tools + SSE）
 pnpm dev               # Mattermost 入口（XML 文本协议）
+pnpm fake:mm           # 伪 Mattermost 插件 API（同一契约，后台接 DeepSeek）
 ```
 
 ### DeepSeek 入口
@@ -43,6 +44,34 @@ DeepSeek 入口使用 SSE 流式请求；spinner 的 `↓ N tokens` 优先使用
 ### Mattermost 入口
 
 与 Python 版共用配置位置：`%APPDATA%/chat-cli/data/config.json`（Linux 为 `~/.local/share/chat-cli/data/config.json`）。也可以先把配置放到项目内 `data/config.json`，首次启动会复制过去。`data/prompt.json` 可选，只放应用层人设与任务说明；XML 协议内置于 Mattermost 适配器。
+
+### 伪 Mattermost API（`fake:mm`）
+
+Mattermost 服务不可达时的替身：在 **HTTP 边界**仿造插件契约——收 `MattermostModel` 发来的消息数组，返回同样的 `{ respMessage: 纯文本 }`，只是 respMessage 由 DeepSeek 生成。**现有项目一行不改**：`MattermostModel`、文本协议、UI 照常工作，换的只是它连的地址。
+
+```bash
+pnpm fake:mm    # 监听 http://127.0.0.1:8787（FAKE_MM_PORT/FAKE_MM_HOST 可改）
+# 把 config.json 的 "BASE_URL" 改成 "http://127.0.0.1:8787"，然后照常 pnpm dev
+```
+
+后端配置复用 DeepSeek 的 `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL`。
+
+### 按模型定制提示词
+
+不同模型对同一协议的不合规习惯不同（实测 DeepSeek 爱写 `</final>` 闭合标签）。`MODEL_LIST` 每项可加两个可选字段，解析成一段「模型注意事项」注入系统提示**最末尾**（协议规则与示例之后）：
+
+- `"PROMPT_PROFILE"`：引用内置预设（`mattermost-protocol.ts` 的 `MODEL_PROMPT_PRESETS`，如 `"deepseek"`）；未知名忽略
+- `"PROMPT_NOTES"`：自定义文本，优先于预设
+
+切换模型后下一轮请求即生效。配合伪 API 监视器可观察调整前后的自愈/违规率。
+
+**实时监视器**：服务器启动后浏览器打开 `http://127.0.0.1:8787/`，每轮对话实时推送（SSE）——完整请求消息（system 默认折叠）、模型原始回复、以及服务端用与 `MattermostModel` 同一款解析器预解析的结论（`thought` / `action` / `final` / 违规码 / 自愈标记）。另有 `GET /inspector/api/records` 返回 JSON 记录，可直接 curl。离线测试覆盖记录、页面、SSE 重放与广播、容量裁剪。
+
+真后端冒烟测试不进 `pnpm test`（保持离线），手动跑：
+
+```bash
+CODECLI_LIVE=1 pnpm exec tsx --test tests/adapters/fake-mattermost.live.test.ts
+```
 
 Mattermost 请求是同步的，因此 spinner 只显示耗时，不显示流式 token。
 
@@ -158,6 +187,9 @@ src/app/
     mode-presentation.ts  # 模式标签/颜色（纯 UI）
 src/main.tsx              # Mattermost 组合根
 src/deepseek.tsx          # DeepSeek/OpenAI 兼容组合根
+src/fake-mattermost-server.ts  # 伪 Mattermost 插件 API（HTTP 边界，后台 DeepSeek）
+src/fake-mattermost-shared.ts  # 伪 API 与监视器共用的类型 + 协议预解析
+src/fake-mattermost-inspector.ts    # 对话监视器：环形缓冲 + SSE + 内置页面
 src/probe.tsx             # 键盘诊断
 tests/                    # node:test + tsx，全部离线
 ```

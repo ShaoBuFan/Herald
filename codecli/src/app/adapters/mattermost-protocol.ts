@@ -312,6 +312,45 @@ export function buildDefaultPromptRegistry(): PromptRegistry {
   return registry;
 }
 
+// ---------------------------------------------------------------------------
+// 按模型定制提示词
+// ---------------------------------------------------------------------------
+
+/**
+ * 内置的模型提示词预设。不同模型对同一协议的不合规习惯不同
+ * （实测：DeepSeek 习惯性写 </final>/</action> 闭合标签），协议正文是
+ * 全局一份，模型差异以「模型注意事项」的形式追加在系统提示最末尾。
+ *
+ * 预设内容来自伪 API 监视器的实测遥测，是起点而不是定稿——
+ * 配合监视器观察调整前后的合规率变化，措辞可持续调。
+ */
+export const MODEL_PROMPT_PRESETS: Record<string, string> = {
+  deepseek: [
+    "- <final> 与 <action> 是独占一行的开标记，之后的所有内容就是 payload；",
+    "  不要写 </final> 或 </action> 闭合标签。",
+    "- 动作 JSON 直接裸写，不要包 ``` 代码围栏。",
+    "- 调用参数字段名固定为 args，不要写成 arguments。",
+  ].join("\n"),
+};
+
+/**
+ * 解析单个模型条目的提示词定制：PROMPT_NOTES（内联文本）优先于
+ * PROMPT_PROFILE（引用预设）；两者都缺或预设名未知时为空串（不注入）。
+ */
+export function resolveModelPromptNotes(
+  model: Record<string, unknown>,
+): string {
+  const inline = model["PROMPT_NOTES"];
+  if (typeof inline === "string" && inline.trim()) {
+    return inline.trim();
+  }
+  const profile = model["PROMPT_PROFILE"];
+  if (typeof profile === "string" && profile.trim()) {
+    return MODEL_PROMPT_PRESETS[profile.trim()] ?? "";
+  }
+  return "";
+}
+
 export function renderRetryHint(
   error: InvalidModelResponseError,
   hasTools: boolean,

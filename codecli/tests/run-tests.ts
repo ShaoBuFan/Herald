@@ -11,6 +11,7 @@ import "./env.test.js";
 import "./modes.test.js";
 import "./adapters/openai.test.js";
 import "./adapters/mattermost.test.js";
+import "./adapters/fake-mattermost.test.js";
 import "./ui/format.test.js";
 import "./ui/tool-presentation.test.js";
 import "./ui/activity.test.js";

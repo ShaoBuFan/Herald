@@ -20,6 +20,7 @@ import {
   renderProtocol,
   renderTextMessages,
   renderToolCatalog,
+  resolveModelPromptNotes,
   turnFromTextResponse,
 } from "../../src/app/adapters/mattermost-protocol.js";
 import {
@@ -669,4 +670,82 @@ test("default prompt registry has the Mattermost sections", () => {
   assert.match(rendered, /## 可用工具/);
   assert.match(rendered, /【响应协议】/);
   assert.match(rendered, /【示例 1/);
+});
+
+test("PROMPT_NOTES 注入系统提示最末尾（协议示例之后）", async () => {
+  const calls: Array<{ payload: unknown }> = [];
+  const transport: MattermostTransport = async (_method, _path, payload) => {
+    calls.push({ payload });
+    return { respMessage: "thought: d\n\n<final>\nok" };
+  };
+  const state: MattermostState = {
+    current_account: {
+      CSRF_TOKEN: "csrf",
+      AUTH_TOKEN: "auth",
+      USER_ID: "user",
+      TEAM_ID: "team-1",
+    },
+    current_model_key: "sendMessageToLLM",
+    current_model_name: "m1",
+    current_model_prompt_notes: "- 不要写 </final> 闭合标签。",
+  };
+  const model = new MattermostModel(
+    state,
+    { base_url: "https://example.com" },
+    transport,
+  );
+
+  const turn = await model.complete(makeRequest());
+
+  assert.equal(turn.content, "ok");
+  const payload = calls[0]?.payload as Array<{
+    role: string;
+    content: string;
+  }>;
+  const systemContent = payload[0]?.content ?? "";
+  assert.match(systemContent, /## 模型注意事项/);
+  assert.match(systemContent, /不要写 <\/final> 闭合标签/);
+  assert.ok(
+    systemContent.indexOf("【示例 1") <
+      systemContent.indexOf("## 模型注意事项"),
+  );
+});
+
+test("没有 notes 时不注入「模型注意事项」节", async () => {
+  const calls: Array<{ payload: unknown }> = [];
+  const transport: MattermostTransport = async (_method, _path, payload) => {
+    calls.push({ payload });
+    return { respMessage: "thought: d\n\n<final>\nok" };
+  };
+  const state: MattermostState = {
+    current_account: {
+      CSRF_TOKEN: "csrf",
+      AUTH_TOKEN: "auth",
+      USER_ID: "user",
+      TEAM_ID: "team-1",
+    },
+    current_model_key: "sendMessageToLLM",
+    current_model_name: "m1",
+  };
+  const model = new MattermostModel(
+    state,
+    { base_url: "https://example.com" },
+    transport,
+  );
+
+  await model.complete(makeRequest());
+
+  const payload = calls[0]?.payload as Array<{ content: string }>;
+  assert.doesNotMatch(payload[0]?.content ?? "", /## 模型注意事项/);
+});
+
+test("resolveModelPromptNotes：PROMPT_NOTES 覆盖预设，未知 profile 为空", () => {
+  assert.match(resolveModelPromptNotes({ PROMPT_PROFILE: "deepseek" }), /闭合标签/);
+  assert.match(resolveModelPromptNotes({ PROMPT_PROFILE: "deepseek" }), /arguments/);
+  assert.equal(
+    resolveModelPromptNotes({ PROMPT_PROFILE: "deepseek", PROMPT_NOTES: "自定义" }),
+    "自定义",
+  );
+  assert.equal(resolveModelPromptNotes({ PROMPT_PROFILE: "no-such" }), "");
+  assert.equal(resolveModelPromptNotes({}), "");
 });
