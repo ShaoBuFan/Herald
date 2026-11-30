@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """最小文本协议 agent：DeepSeek + 只有 role/content 的 chat API。
 
-对应规范：experiments/text-protocol/protocol/FORMAT.md（v0.5）
+对应规范：experiments/text-protocol/protocol/format.md（v0.5）
 - 响应 = thought 段 + (```json 动作块 | final: 终答)
 - 动作块 = {"calls": [{"tool": ..., "args": {...}}]}
 - 协议错误回填重试；tool error 整批不执行
@@ -154,7 +154,7 @@ def validate_calls(calls: list[dict[str, Any]]) -> tuple[int, str] | None:
 
 
 def classify(raw: str, max_actions: int) -> dict[str, Any]:
-    """按 FORMAT.md §1.3 判别一条模型回复。
+    """按 format.md §1.3 判别一条模型回复。
 
     返回 {"kind": "final"} / {"kind": "action"} / {"kind": "protocol_error"}。
     """

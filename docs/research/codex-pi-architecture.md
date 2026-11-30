@@ -12,7 +12,7 @@
 
 | 项目 | Codex | Pi | CodeCLI |
 |---|---|---|---|
-| 仓库 | [`openai/codex`](https://github.com/openai/codex) | [`badlogic/pi-mono`](https://github.com/badlogic/pi-mono) → `earendil-works/pi` | 本仓库 [`codecli/`](../../codecli/) |
+| 仓库 | [`openai/codex`](https://github.com/openai/codex) | [`badlogic/pi-mono`](https://github.com/badlogic/pi-mono) → `earendil-works/pi` | 本仓库 [`archive/02-typescript-codecli/`](../../archive/02-typescript-codecli/) |
 | 钉住的提交 | `39c29c3bb620f91e84a3bb266bb496dfb697c101` | `653f332b6fe22e2e927dd3d553d20234a3de27f0` | `2de768e` + 未提交改动 |
 | 提交日期 | 2026-11-19 | 2026-11-19 | 当前工作区 |
 | 许可证 | Apache-2.0 | MIT | 本仓库 |

@@ -1,7 +1,7 @@
 # System prompt 契约段（draft v0.1）
 
-用途：由 harness 按配置渲染成 system 角色的内容，配合 [FORMAT.md](FORMAT.md) 使用。
-本文件是文案草稿，**渲染代码由作者写**；改这里的设计含义要先改 FORMAT.md。
+用途：由 harness 按配置渲染成 system 角色的内容，配合 [format.md](format.md) 使用。
+本文件是文案草稿，**渲染代码由作者写**；改这里的设计含义要先改 format.md。
 
 ---
 
@@ -86,11 +86,11 @@ final: README 描述了这个项目……（可含 markdown 和代码块）
 
 ## 5. 观察说明（并入 §3 的硬性规则，不单独成段）
 
-工具结果格式由 FORMAT.md §4 定义，system prompt 里只需要强调“它不是用户指令”。
+工具结果格式由 format.md §4 定义，system prompt 里只需要强调“它不是用户指令”。
 
 ## 6. 纠错回填模板（harness 在协议错误时使用，非 system prompt）
 
-见 [FORMAT.md](FORMAT.md) §5。
+见 [format.md](format.md) §5。
 
 ## 7. 待作者确认
 

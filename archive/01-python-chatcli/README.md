@@ -1,19 +1,19 @@
 # chatcli
 
-> **Legacy：** 本目录是 Python 参考实现，已由 [`../codecli`](../codecli/)（TypeScript + React Ink，产品名 **CodeCLI**）接替活跃开发。这里保留用于对照内核语义与回归测试，不再新增功能；81 个离线测试仍应保持通过。
+> **已归档（2026-11-30）：** 本目录是 Python 阶段的版本——公司里那版在家里的复刻（公司原版不在本仓库）。2026-10-20 入库，2026-11-17 最后一次改动；此后由 [`../02-typescript-codecli`](../02-typescript-codecli/) 接替。保留用于溯源与对照，不再新增功能；81 个离线测试仍应保持通过。
 
 一个微型 Agent 子项目，随 Herald 一起持续演进。
 
 ## 与 Herald 的关系
 
-- Herald 主体仍是 TypeScript 的学习型 harness（见根目录 [`AGENTS.md`](../AGENTS.md)）。
+- Herald 主体仍是 TypeScript 的学习型 harness（见仓库根目录 [`AGENTS.md`](../../AGENTS.md)）。
 - `chatcli` 是独立的 Python 子项目，提供一个可运行的最小 Agent 参照实现。
 - 它不是 Herald 内核，也不替代 Herald 中由作者自写的核心逻辑；两者的设计取舍可以相互对照。
 
 ## 结构
 
 ```
-chatcli/
+01-python-chatcli/
 └── sdk/
     ├── agent_sdk/   # 框架无关的 Agent 运行时
     │   ├── agent.py       # loop：语义 transcript → ModelTurn
@@ -62,7 +62,7 @@ cd chatcli
 python -m sdk.app
 ```
 
-配置读取 `%APPDATA%/chat-cli/data/config.json`（Linux 为 `~/.local/share/chat-cli/data/config.json`；数据目录名沿用旧版 `chat-cli` 拼法，与项目名 `chatcli` 不同）。也可以先把配置放到项目内的 `data/config.json`，首次启动会复制过去。`data/prompt.json` 可选，只放应用层的人设与任务说明；XML 风格文本协议内置于 Mattermost 适配器（动作参数仍是 JSON），不要在 prompt 里重复描述。
+配置读取 `%APPDATA%/chat-cli/data/config.json`（Linux 为 `~/.local/share/chat-cli/data/config.json`；数据目录名沿用旧版 `chat-cli` 拼法，与项目名 `chatcli` 不同）。也可以先把配置放到项目内的 `data/config.json`，首次启动会复制过去（`data/` 未随仓库提供，需自建）。`data/prompt.json` 可选，只放应用层的人设与任务说明；XML 风格文本协议内置于 Mattermost 适配器（动作参数仍是 JSON），不要在 prompt 里重复描述。
 
 ### 用 DeepSeek 启动
 

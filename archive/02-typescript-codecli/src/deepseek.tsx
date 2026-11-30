@@ -36,7 +36,7 @@ function buildNativePromptRegistry(): PromptRegistry {
 function main(): void {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const projectRoot = path.resolve(here, "..");
-  const repositoryRoot = path.resolve(projectRoot, "..");
+  const repositoryRoot = path.resolve(projectRoot, "..", "..");
   loadEnvFiles([
     path.join(process.cwd(), ".env"),
     path.join(projectRoot, ".env"),
@@ -47,7 +47,7 @@ function main(): void {
   if (!apiKey) {
     console.error("✗ 未找到 DEEPSEEK_API_KEY");
     console.error(
-      "请在 codecli/.env 或仓库根目录 .env 中填写，或 export DEEPSEEK_API_KEY=...",
+      "请在 02-typescript-codecli/.env 或仓库根目录 .env 中填写，或 export DEEPSEEK_API_KEY=...",
     );
     process.exit(1);
   }

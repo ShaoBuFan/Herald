@@ -1,6 +1,6 @@
 # CodeCLI
 
-TypeScript + React Ink 版的 chatcli。**当前活跃的 TS/Ink 参考实现**；Python [`../chatcli`](../chatcli/) 保留为 legacy 对照实现。
+TypeScript + React Ink 版的 chatcli。**已归档（2026-11-30）**：作为历史阶段产物移入 `archive/`，不再新增功能；Python 原版见 [`../01-python-chatcli`](../01-python-chatcli/)。
 
 界面以 Claude Code v2.1.x 的终端布局为参照：启动欢迎面板（标题嵌在边框，左侧 CodeCLI ASCII banner，右侧 Tips / Recent activity）、整行 prompt section bar、`●` assistant 行、工具行动词与嵌套详情、`✻` spinner + token、底部 composer 和模式状态栏。
 
@@ -8,7 +8,7 @@ Markdown 输出支持标题、列表、代码块、行内代码/粗体，以及�
 
 ## 与 Herald 的关系
 
-- Herald 主体仍是由作者自写核心逻辑的学习型 harness，见根目录 [`AGENTS.md`](../AGENTS.md)。
+- Herald 主体仍是由作者自写核心逻辑的学习型 harness，见仓库根目录 [`AGENTS.md`](../../AGENTS.md)。
 - CodeCLI 是作者明确授权 AI 全量移植的参考实现，用于快速建立可运行的 TS/Ink 对照基线；它不属于 Herald 主体内核，也不替代作者的复述验收。
 - Python chatcli 继续保留：它更接近“每层手写”的教学版本，CodeCLI 则用于对照“同一套协议在 React Ink 下如何组织 UI、流式事件与权限”。
 
@@ -26,7 +26,7 @@ pnpm fake:mm           # 伪 Mattermost 插件 API（同一契约，后台接 De
 
 ### DeepSeek 入口
 
-配置读取顺序：启动目录 `.env` → `codecli/.env` → 仓库根 `.env`；已有环境变量优先。
+配置读取顺序：启动目录 `.env` → 本目录 `.env` → 仓库根 `.env`；已有环境变量优先。
 
 ```bash
 cp .env.example .env
@@ -156,12 +156,17 @@ y allow · n deny · esc cancel
 ## 架构
 
 ```text
-src/core/                 # 零运行时依赖：不依赖 Ink/React
+src/core/                 # v1 内核：零运行时依赖，不依赖 Ink/React
   agent.ts                # Agent 循环、事件流、重试预算、工具执行
   models.ts               # ModelRequest / ModelTurn / 语义消息
   events.ts               # AgentEvent 判别联合
   protocols.ts            # ModelAdapter / MessageStore / ToolExecutor
   tools/registry.ts       # 通用 Tool 元数据与执行；不携带权限模式词汇
+src/core-v2/              # 事件日志内核：追加式日志 + JSONL 持久化（细节见该目录 README）
+  agent.ts                # 循环：日志为真相、消息由日志投影
+  store.ts                # JSONL 读写（node:fs/node:crypto）
+  openai-stream.ts        # SSE 分帧与 tool_call 重组
+  events.ts / tools.ts / models.ts / errors.ts / index.ts
 src/app/
   adapters/
     openai-common.ts              # OpenAI wire 渲染/解析/HTTP
@@ -171,6 +176,7 @@ src/app/
     mattermost-protocol.ts        # XML 文本协议 codec + prompt sections
     mattermost-model.ts           # Mattermost ModelAdapter
     mattermost-config.ts          # Mattermost AppConfig / AppState / loadConfig
+  env.ts                  # 三层 .env 加载
   modes.ts                # 权限策略、effort、system prompt 组合
   progress.ts             # 流式浏览器桥（50ms 节流）
   prompt/registry.ts      # 可组合 PromptSection / PromptPlugin
@@ -187,23 +193,26 @@ src/app/
     mode-presentation.ts  # 模式标签/颜色（纯 UI）
 src/main.tsx              # Mattermost 组合根
 src/deepseek.tsx          # DeepSeek/OpenAI 兼容组合根
-src/fake-mattermost-server.ts  # 伪 Mattermost 插件 API（HTTP 边界，后台 DeepSeek）
-src/fake-mattermost-shared.ts  # 伪 API 与监视器共用的类型 + 协议预解析
-src/fake-mattermost-inspector.ts    # 对话监视器：环形缓冲 + SSE + 内置页面
-src/probe.tsx             # 键盘诊断
+src/dev/                  # 开发与诊断工具（不参与生产入口）
+  fake-mattermost-server.ts     # 伪 Mattermost 插件 API（HTTP 边界，后台 DeepSeek）
+  fake-mattermost-shared.ts     # 伪 API 与监视器共用的类型 + 协议预解析
+  fake-mattermost-inspector.ts  # 对话监视器：环形缓冲 + SSE + 内置页面
+  probe.tsx                     # 键盘诊断
 tests/                    # node:test + tsx，全部离线
 ```
 
-`src/core/` 与 app 逻辑只用 Node 标准库；Ink/React 只出现在 `ui/` 和入口。本地导入遵守 NodeNext，带 `.js` 后缀。
+`src/core/` 与 app 逻辑只用 Node 标准库；Ink/React 只出现在 `ui/`、`src/dev/probe.tsx` 和两个入口。本地导入遵守 NodeNext，带 `.js` 后缀。
+
+`src/core-v2/` 是事件日志版内核：已实现并有自己的测试，但**目前没有任何生产入口引用它**（两套内核如何收口是待决事项，见 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 0008）。
 
 ## 测试
 
 ```bash
-pnpm test        # 144 个测试，无 API key、无网络
+pnpm test        # 196 个测试（默认套件），无 API key、无网络
 pnpm typecheck   # tsc --noEmit（strict + noUncheckedIndexedAccess）
 ```
 
-测试覆盖：Agent 事件顺序/重试/工具快照/AbortSignal、prompt 注册表、8 个工具、模式过滤与审批矩阵、会话 v1→v2 迁移、OpenAI 非流式与 SSE 重组、Mattermost XML 协议、LiveProgress、Markdown 表格、Ink 组件与双击 Enter。
+测试覆盖：Agent 事件顺序/重试/工具快照/AbortSignal、prompt 注册表、8 个工具、模式过滤与审批矩阵、会话 v1→v2 迁移、OpenAI 非流式与 SSE 重组、Mattermost XML 协议、LiveProgress、Markdown 表格、Ink 组件与双击 Enter；`core-v2` 的事件日志循环与 SSE 重塑另有独立测试（默认套件内）。`tests/adapters/fake-mattermost.live.test.ts` 需要网络，默认不跑。
 
 ## 与 Python chatcli 的差异
 

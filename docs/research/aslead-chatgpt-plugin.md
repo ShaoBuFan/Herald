@@ -2,7 +2,7 @@
 
 > **证据层级声明**：本目录（`docs/research/`）的证据来自两个仓库的源码，不是论文；本篇的证据分三级标注——**代码级**（本仓库两个实现给出的契约，一手）、**页面级**（aslead.nri.co.jp 2026-11-22 抓取，一手）、**搜索级**（搜索引擎摘要，二手，仅作线索不作结论）。
 >
-> 调查日期：2026-11-22。调查动机：`pnpm dev` 依赖的 Mattermost 服务器不可达，需要弄清插件到底是什么、契约有多少已被如实仿造（`codecli/src/fake-mattermost-server.ts`）。
+> 调查日期：2026-11-22。调查动机：`pnpm dev` 依赖的 Mattermost 服务器不可达，需要弄清插件到底是什么、契约有多少已被如实仿造（`archive/02-typescript-codecli/src/dev/fake-mattermost-server.ts`；写作时在 `codecli/src/` 根，2026-11-30 移入 `src/dev/`，同日随项目归档）。
 
 ## 一、它是什么
 
@@ -10,7 +10,7 @@
 
 | # | 陈述 | 级别 | 证据 |
 |---|---|---|---|
-| 1 | 插件端点位于 `/plugins/aslead-chatgpt/` 路径下，宿主是 NRI aslead 云域下的一个 Mattermost 子域（**域名已按作者脱敏要求以占位符记录，不入库**） | **代码级** | 本仓库 `chatcli/sdk/app/adapters/mattermost.py`、`codecli/src/app/adapters/mattermost-model.ts`；旧仓库 GitHub 搜索索引亦显示过该宿主域名（缓存，现已随仓库消失） |
+| 1 | 插件端点位于 `/plugins/aslead-chatgpt/` 路径下，宿主是 NRI aslead 云域下的一个 Mattermost 子域（**域名已按作者脱敏要求以占位符记录，不入库**） | **代码级** | 本仓库 `archive/01-python-chatcli/sdk/app/adapters/mattermost.py`、`archive/02-typescript-codecli/src/app/adapters/mattermost-model.ts`；旧仓库 GitHub 搜索索引亦显示过该宿主域名（缓存，现已随仓库消失） |
 | 2 | `aslead.cloud` 是 NRI（野村総合研究所）「aslead（アスリード）」业务的云服务域；NRI 与 Mattermost 社有正式合作伙伴协议，Mattermost 在其产品支持列表中 | **页面级** | aslead.nri.co.jp 首页（2026-11-22 抓取）：「Mattermost社が提供する「Mattermost」のパートナー契約を締結しています」；产品列表含「ビジネスチャット Mattermost」 |
 | 3 | 该插件是 NRI aslead 面向其托管 Mattermost 服务的私有 AI 聊天插件 | **判断**（非事实） | 由 #1+#2 推论：域名归属 + NRI 是 Mattermost 合作伙伴。没有任何一手材料直接描述这个插件本身 |
 | 4 | 插件无公开文档/源码 | **页面级（否定性证据，范围有限）** | GitHub/通用搜索仅命中用户自己的仓库（现已 404）；未检索 Mattermost 官方市场（无账户，未验证，见 §五） |
@@ -69,7 +69,7 @@
 
 ## 六、材料来源
 
-- 本仓库：`chatcli/sdk/app/adapters/mattermost.py`（742-774 行）、`codecli/src/app/adapters/mattermost-model.ts`（128-213 行）——契约的代码级一手
+- 本仓库：`archive/01-python-chatcli/sdk/app/adapters/mattermost.py`（742-774 行）、`archive/02-typescript-codecli/src/app/adapters/mattermost-model.ts`（128-213 行）——契约的代码级一手
 - [aslead.nri.co.jp](https://aslead.nri.co.jp/)（2026-11-22 抓取）——NRI 归属与 Mattermost 合作关系的页面级一手
 - WebSearch 结果摘要（aslead.cloud 流量/子域名信息）——搜索级二手，仅作线索
 - 本机网络探测：插件宿主一次（HTTP 000 / empty reply）；`gh repo view ShaoBuFan/codeCLI` 一次（无法解析）

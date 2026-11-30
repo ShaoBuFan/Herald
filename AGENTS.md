@@ -8,14 +8,13 @@
 
 ## 1. 这个仓库是什么
 
-仓库里有四个分工不同的部分。硬性规则（第 2 节）与决策记录（`docs/decisions/`）对四者一体适用——**决策集中，实现散布**：
+仓库里有三个分工不同的部分。硬性规则（第 2 节）与决策记录（`docs/decisions/`）对三者一体适用——**决策集中，实现散布**：
 
 | 部分 | 位置 | 是什么 |
 |---|---|---|
 | Herald 主体 | 代码目录尚未建立，当前工作区在 [`docs/`](docs/) | 从零构建的 TypeScript agent harness，路线图（第 4 节）的主体 |
-| CodeCLI | [`codecli/`](codecli/) | **活跃参考实现**：chatcli 的 TypeScript + React Ink 重写，Claude Code 风格 UI，8 个工具、4 种权限模式、144 个离线测试；本次移植由作者明确授权 AI 全量完成 |
-| chatcli | [`chatcli/`](chatcli/) | **Legacy 参考实现**：Python 版最小 Agent，81 个离线测试；保留用于对照与回归，不再新增功能 |
-| 实验室 | [`experiments/`](experiments/) | 可整体删除的实验区，当前只有 `text-protocol` 一个实验 |
+| 归档实现 | [`archive/`](archive/README.md) | **历史阶段，只读保留**：`01-python-chatcli`（公司 Python 版在家里的复刻，81 个离线测试）与 `02-typescript-codecli`（TS + React Ink 重构，196 个默认套件测试）。不再新增功能，测试仍应通过；时间线与规则见其 README |
+| 实验室 | [`experiments/`](experiments/) | 可整体删除的实验区，当前有 `text-protocol` 与 `deepseek-content-corruption` 两个实验 |
 
 ### Herald 主体
 
@@ -33,9 +32,9 @@
 
 > 这一节是本文件最重要的部分。**任何 AI 助手在本仓库动手前必须先读这一节。**
 
-> **适用范围是整个仓库**，不只是 Herald 主体。chatcli 与实验室同样是学习的一部分：chatcli 已有的核心（agent 循环、文本协议 codec、流式重组）出自作者之手，此后的修改与扩展同样受 2.1 约束。
+> **适用范围是整个仓库**，不只是 Herald 主体。归档实现与实验室同样是学习的一部分：`01-python-chatcli` 的核心（agent 循环、文本协议 codec、流式重组）出自作者之手，此后的修改与扩展同样受 2.1 约束。
 >
-> **已记录的例外**：`codecli/` 的初始移植由作者明确授权 AI 全量完成（核心 + UI），因此不受 2.1 的“AI 不得代劳”限制。该授权针对这次移植；之后对 CodeCLI 的设计性修改仍应先与作者讨论，除非作者再次明确授权。CodeCLI 是参考基线，不替代作者对 Herald 主体与相关设计的复述验收。
+> **已记录的例外**：`archive/02-typescript-codecli/` 的初始移植由作者明确授权 AI 全量完成（核心 + UI），因此不受 2.1 的“AI 不得代劳”限制。该授权针对这次移植；之后对该归档实现的设计性修改仍应先与作者讨论，除非作者再次明确授权。它是历史参考基线，不替代作者对 Herald 主体与相关设计的复述验收。
 
 ### 2.1 核心逻辑由人类作者编写，AI 不得代劳
 
@@ -223,11 +222,10 @@ AI 做 review 时**指出问题和权衡，而不是顺手改掉**。发现问�
 
 CLI 跑顺之后再做，当作独立的前端学习课题（React + Vite + SSE + REST），不跟内核设计混在一起。
 
-### 并行轨道：CodeCLI、chatcli 与实验室
+### 并行轨道：归档实现与实验室
 
-- **CodeCLI**：`codecli/` 已完成 Python chatcli 的 TypeScript + React Ink 全量移植，并扩展为 Claude Code 风格 UI、8 个工具、4 种权限模式与审批流、SSE 实时 token、todo 面板；144 个测试全部离线通过。定位与已知差异见 [`codecli/README.md`](codecli/README.md)。
-- **chatcli**：`sdk/` 已入库，81 个测试全部离线通过。**Legacy**，保留为 Python 对照实现；定位见 [`chatcli/README.md`](chatcli/README.md)（`plan.md` 未补、原项目其余目录尚未回迁）。
-- **实验室**（`experiments/`）：里程碑与删除条件写在各实验自己的 README，当前只有 [`text-protocol`](experiments/text-protocol/README.md)（文本 JSON 协议可行性）。
+- **归档实现**（`archive/`）：`01-python-chatcli` 与 `02-typescript-codecli` 是项目的两个过去阶段，2026-11-30 从仓库根移入 `archive/`。**只读保留，不再新增功能**；测试仍应通过（81 / 196）。时间线、关系与规则见 [`archive/README.md`](archive/README.md)。
+- **实验室**（`experiments/`）：索引见 [`experiments/README.md`](experiments/README.md)。里程碑与删除条件写在各实验自己的 README：当前有 [`text-protocol`](experiments/text-protocol/README.md)（文本 JSON 协议可行性）与 [`deepseek-content-corruption`](experiments/deepseek-content-corruption/README.md)（服务端 content 污染复现）。
 
 ---
 
@@ -236,9 +234,8 @@ CLI 跑顺之后再做，当作独立的前端学习课题（React + Vite + SSE 
 | 位置 | 内容 | 状态 |
 |---|---|---|
 | [`docs/`](docs/) | Herald 主体的工作区，四层分工见 2.6 | 主要工作区 |
-| [`codecli/`](codecli/) | TypeScript + React Ink 参考实现：`src/core/`（零 Ink 依赖的 agent 内核）+ `src/app/`（适配器、工具、会话、Ink UI）+ 离线测试 | 活跃 |
-| [`chatcli/`](chatcli/) | Python 参考实现：`sdk/`（框架无关的 agent 运行时 + CLI 应用 + 离线测试） | Legacy |
-| [`experiments/`](experiments/) | 实验室。**每个实验都可整体删除**，约定、里程碑与删除条件写在实验自己的 README | `text-protocol` 进行中 |
+| [`archive/`](archive/README.md) | 历史阶段的两个实现：`01-python-chatcli/`（Python 最小 Agent）+ `02-typescript-codecli/`（TS + React Ink；含 `src/core/`、`src/core-v2/`、`src/app/`、`src/dev/` 与离线测试） | 只读归档 |
+| [`experiments/`](experiments/) | 实验室。**每个实验都可整体删除**，约定、里程碑与删除条件写在实验自己的 README | 两个实验 |
 | 根目录 | `README.md`、`AGENTS.md`、`LICENSE`、`.gitignore`、`.gitattributes` | — |
 
 `docs/` 下四个子目录各司其职（分工见 2.6）：
@@ -246,15 +243,15 @@ CLI 跑顺之后再做，当作独立的前端学习课题（React + Vite + SSE 
 | 目录 | 内容 | 状态 |
 |---|---|---|
 | `docs/notes/` | **作者的阅读原始笔记。AI 不写入**（2.6 的硬禁则） | 尚未建立，等作者产出第一篇笔记时再建 |
-| [`docs/research/`](docs/research/) | 对照研究。三份正文 + 一份索引 | 已有产出 |
+| [`docs/research/`](docs/research/) | 对照研究。正文 + 索引，清单与阅读顺序见其 README | 已有产出 |
 | [`docs/decisions/`](docs/decisions/) | ADR。**目前只有模板与待决清单，尚无一份成文决策** | 待作者定夺 |
-| [`docs/ref/`](docs/ref/) | 论文 PDF（**不入 git**）与原文引语抄本 | 已收录 7 篇 PDF |
+| [`docs/ref/`](docs/ref/) | 论文 PDF（**不入 git**）与原文引语抄本 | 已收录 7 篇 PDF；引语抄本尚未建立 |
 
 **不要提前建空目录。** 目录等到有实际内容时再建，并在其中放一份 `README.md` 说明职责——git 不跟踪空目录，而且空目录会诱导后来者猜测（或编造）它的用途。
 
-**Herald 主体的代码目录尚未确定。** 等作者自己定下技术选型和模块划分之后再写这一节，不要提前固化。CodeCLI、chatcli 与实验室已有各自的目录约定，不受此条影响。
+**Herald 主体的代码目录尚未确定。** 等作者自己定下技术选型和模块划分之后再写这一节，不要提前固化。归档实现与实验室已有各自的目录约定，不受此条影响。
 
-先记一条原则：**如果最终拆出内核层，内核的运行时依赖应尽量保持为零。** 这不是洁癖——它会逼你自己写 SSE 解析、自己处理流式工具调用重组，而这些恰恰是最值得亲手写一遍的东西。chatcli 的 `agent_sdk` 已按此实现（仅 Python 标准库）；CodeCLI 的 `src/core/` 同样不依赖 Ink/React，只用 Node 标准库。
+先记一条原则：**如果最终拆出内核层，内核的运行时依赖应尽量保持为零。** 这不是洁癖——它会逼你自己写 SSE 解析、自己处理流式工具调用重组，而这些恰恰是最值得亲手写一遍的东西。`archive/01-python-chatcli/sdk/agent_sdk` 已按此实现（仅 Python 标准库）；`archive/02-typescript-codecli/src/core/` 同样不依赖 Ink/React，只用 Node 标准库。
 
 ---
 
@@ -262,10 +259,10 @@ CLI 跑顺之后再做，当作独立的前端学习课题（React + Vite + SSE 
 
 **Herald 主体尚未搭建，暂无命令。** 仓库内已有的命令：
 
-CodeCLI（Node >= 20，pnpm，实测 144 例通过）：
+归档实现 02-typescript-codecli（Node >= 20，pnpm，实测 196 例通过）：
 
 ```bash
-cd codecli
+cd archive/02-typescript-codecli
 pnpm install
 pnpm dev:deepseek                                  # DeepSeek/OpenAI 兼容入口
 pnpm dev                                           # Mattermost 入口
@@ -274,10 +271,10 @@ pnpm typecheck                                     # tsc --noEmit
 pnpm probe                                         # 终端按键诊断
 ```
 
-chatcli（Legacy；Python 3.13，测试离线，实测 81 例通过）：
+归档实现 01-python-chatcli（Legacy；Python 3.13，测试离线，实测 81 例通过）：
 
 ```bash
-cd chatcli
+cd archive/01-python-chatcli
 python -m sdk.app                                    # 运行 CLI，配置见其 README
 python -m unittest discover -s sdk -p 'test_*.py'    # 全部测试
 ```
@@ -296,7 +293,7 @@ node --test --test-isolation=none
 **环境事实**（本机已实测，供以后选型时参考）：
 
 - Node 24.19 / pnpm 11.22 已装；npm 源可达，但冷装偏慢（约 1s 基线延迟，批量传输慢）。
-- Python 3.13.12 已装（chatcli 与实验室的 Python 部分实测可跑）。
+- Python 3.13.12 已装（归档实现 01 与实验室的 Python 部分实测可跑）。
 - pnpm 11 起不再读取 `package.json` 的 `pnpm` 字段，设置统一放在 `pnpm-workspace.yaml`。另外它有"执行脚本前先检查依赖状态"的行为：若有依赖的安装脚本未获授权，会直接报 `ERR_PNPM_IGNORED_BUILDS` 并拒绝执行**任何**脚本，包括 `tsc`。将来排查"连类型检查都跑不起来"时先看这里。
 - TypeScript 7 **已移除 `baseUrl`**，`paths` 直接相对于 `tsconfig.json` 解析。
 - 本机 node-gyp 未配置（MSVC 在 D 盘且不在 PATH）。**需要本地编译的原生模块装不上**，选型时避开这一类依赖。
@@ -307,7 +304,7 @@ node --test --test-isolation=none
 
 **仓库通用**
 
-- **注释与文档语言**：中文。chatcli 回迁代码的英文 docstring 是历史现状，是否翻译已登记待决（见 [`docs/decisions/README.md`](docs/decisions/README.md) 待决清单）。
+- **注释与文档语言**：中文。归档实现 01 的英文 docstring 是历史现状，是否翻译已登记待决（见 [`docs/decisions/README.md`](docs/decisions/README.md) 待决清单）。
 - **提交信息**：Conventional Commits（`feat:` / `fix:` / `docs:` / `chore:` / `refactor:` / `test:`），描述可用中文。
 
 **Herald 主体**
@@ -318,19 +315,21 @@ node --test --test-isolation=none
 - **包管理**：pnpm。
 - **原生模块**：**禁用**。本机 node-gyp 未配置（MSVC 在 D 盘且不在 PATH），任何需要本地编译的依赖（`better-sqlite3`、`node-pty`、`tiktoken` 等）一律不用。持久化用 JSONL 而非 SQLite，正是出于此。
 
-**CodeCLI**
+**归档实现 02-typescript-codecli（CodeCLI）**
+
+> 以下约定描述归档时的状态，归档后只接受维护性改动。
 
 - **语言**：TypeScript，ESM（`"type": "module"`）。导入本地模块必须带 `.js` 后缀。
 - **严格模式**：`strict` + `noUncheckedIndexedAccess`，全量开启。
 - **运行时**：Node >= 20（当前开发环境实测 Node 24）。Ink 6 与 React 19 是 UI 层依赖。
-- **包管理**：pnpm。依赖安装脚本的授权配置放在 `codecli/pnpm-workspace.yaml`（`allowBuilds` / `onlyBuiltDependencies`），避免 `ERR_PNPM_IGNORED_BUILDS`。
+- **包管理**：pnpm。依赖安装脚本的授权配置放在 `archive/02-typescript-codecli/pnpm-workspace.yaml`（`allowBuilds` / `onlyBuiltDependencies`），避免 `ERR_PNPM_IGNORED_BUILDS`。
 - **分层**：`src/core/` 与 app 逻辑只用 Node 标准库；Ink/React 只允许出现在 `src/app/ui/` 与入口文件。这样核心语义可以脱离终端 UI 测试。
 - **职责边界**：命令分发在 `ui/commands.ts`，Agent 会话控制在 `ui/useAgentSession.ts`，`App.tsx` 只负责视图与输入；权限策略在 `app/modes.ts` 与 `tools/policy.ts`，UI 展示在 `ui/mode-presentation.ts`。
 - **工具与模式**：8 个工具通过应用层 kind 分类；`manual/accept/plan/auto` 四种模式在 `ToolExecutor` 边界过滤并做 y/n 审批。权限检查必须同时发生在工具列表与执行入口，不能只做 UI 展示。
 - **UI**：`<Static>` 承载 transcript，动态区承载 spinner、待执行工具、权限提示、todo 和 composer；不要把需要更新的状态放进 `<Static>`。
 - **测试**：`node:test` + `tsx`，全部离线；`tsc --noEmit` 是独立门禁。
 
-**chatcli（Legacy）**
+**归档实现 01-python-chatcli（Legacy）**
 
 - **语言**：Python，开发与测试环境 3.13（语法层面最低 3.10，PEP 604）。
 - **依赖**：仅标准库，零第三方依赖。
@@ -354,7 +353,7 @@ node --test --test-isolation=none
 - 多用户 / 远程服务 / 云沙箱
 - 终端 TUI（富交互）
 
-> **例外**：CodeCLI 是明确立项的富终端 UI 参考实现，不属于 Herald 主体的范围蔓延；Herald 主体自身仍不把 TUI 列为目标。
+> **例外**：`archive/02-typescript-codecli` 是当时明确立项的富终端 UI 参考实现（现已归档），不属于 Herald 主体的范围蔓延；Herald 主体自身仍不把 TUI 列为目标。
 
 > **但接缝要留好**：工具注册表就是 MCP 的挂载点，系统提示装配就是 Skills 的挂载点，`LlmAdapter` 就是新 provider 的挂载点。
 
@@ -368,7 +367,7 @@ node --test --test-isolation=none
 | dsh 设计笔记 | 上述仓库的 `.agents/notes/` | **1910 篇设计笔记**，记录每个子系统的理由与被否决方案 |
 | AGENT（早期实现） | `D:\CodeProject\AI\AGENT\` | 同类问题的一份对照答案 |
 | 论文原件 | `docs/ref/`（PDF 不入 git） | 已收录 7 篇（ReAct / CoT / Self-Consistency / SayCan / WebGPT / Inner Monologue / Zero-shot CoT）。清单与下载命令见 [`docs/ref/README.md`](docs/ref/README.md) |
-| 研究产出 | [`docs/research/`](docs/research/) | 已有三份：ReAct 后续影响、ReAct 前史、论文依赖图与阅读顺序 |
+| 研究产出 | [`docs/research/`](docs/research/) | 已有六份：ReAct 线三份（后续影响、前史、论文依赖图）、架构/插件对照两份、线上实测一份（deepseek-flash content 污染） |
 
 > **关于 AGENT**：它是很好的镜子，也是危险的拐杖。**建议在阶段一自己写完后再看**——那时它是有价值的对照；提前看就是抄，等于跳过整个学习过程。
 

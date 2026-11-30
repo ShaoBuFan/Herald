@@ -6,10 +6,10 @@ import type { Server } from "node:http";
 import {
   createFakeMattermostServer,
   type ForwardFn,
-} from "../../src/fake-mattermost-server.js";
+} from "../../src/dev/fake-mattermost-server.js";
 import {
   buildParsed,
-} from "../../src/fake-mattermost-shared.js";
+} from "../../src/dev/fake-mattermost-shared.js";
 
 // ---------------------------------------------------------------------------
 // 离线测试：forward 注入假后台，不碰网络。

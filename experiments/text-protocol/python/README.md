@@ -1,6 +1,6 @@
 # Python 最小实现（lab probe）
 
-按 [FORMAT.md](../protocol/FORMAT.md)（v0.5）实现的最小 agent：DeepSeek + 只有 `role/content` 的 chat API。**纯标准库，零第三方依赖。**
+按 [format.md](../protocol/format.md)（v0.5）实现的最小 agent：DeepSeek + 只有 `role/content` 的 chat API。**纯标准库，零第三方依赖。**
 
 这是实验原型，不是 Herald 的正式实现（正式技术选型见 `AGENTS.md`，目前是 TypeScript）。
 
@@ -46,7 +46,7 @@ python mini_agent.py "读一下 README.md 并用一句话总结这个项目" --w
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `DEEPSEEK_API_KEY` | 必填 | 只从环境变量读，不读写 `.env` |
+| `DEEPSEEK_API_KEY` | 必填 | 环境变量优先；也可写在本目录 `.env`（已 gitignore，启动时自动读取） |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | OpenAI 兼容端点 |
 | `DEEPSEEK_MODEL` | `deepseek-chat` | 模型名 |
 
@@ -78,7 +78,7 @@ python mini_agent.py "读一下 README.md 并用一句话总结这个项目" --w
 ```powershell
 python experiments\text-protocol\python\mini_agent.py "读一下 README.md 和 AGENTS.md..." `
   --workspace . `
-  --transcript experiments\text-protocol\corpus\transcripts\deepseek-task-01.jsonl `
+  --transcript experiments\text-protocol\corpus\transcripts\deepseek-chat-task-01.jsonl `
   --verbose
 ```
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { ScriptedModel } from '../model/scripted-model.ts'
-import type { ChatMessage } from '../model/types.ts'
+import { ScriptedModel } from '../ts/scripted-model.ts'
+import type { ChatMessage } from '../ts/types.ts'
 
 test('工具链就绪：Node 原生剥离 TS 类型后可直接运行测试', () => {
   assert.equal(typeof ScriptedModel, 'function')

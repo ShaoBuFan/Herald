@@ -1,6 +1,6 @@
 # 一次完整交互的样例
 
-配合 [FORMAT.md](FORMAT.md)（locked v0.5）阅读。用 `corpus/prompts/task-01.md` 举例：system 段就是那个文件里的 system，这里只展示模型侧输出和 harness 侧动作。
+配合 [format.md](format.md)（locked v0.5）阅读。用 `corpus/prompts/task-01.md` 举例：system 段就是那个文件里的 system，这里只展示模型侧输出和 harness 侧动作。
 
 ---
 

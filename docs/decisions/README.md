@@ -98,7 +98,7 @@
   - A. 维持轮界排空，把排空点挪到 run() 入口（追加 user_message 之前）；打断不做
   - B. 支持打断当前轮（Claude Code 式）；代价是「流中途被弃的 assistant 输出」在日志里怎么记要重新定义
   - C. 降级命名为 follow-up 队列：只在 run 结束后的下一次 run 前生效，命名与文档如实反映现状
-- **证据**：`codecli/src/core-v2/agent.ts` 的 `steer()`/`drainSteering()`（排空点位置）；`codecli/tests/core-v2/agent.test.ts`「steering：运行中入队，下一轮请求前进入日志」「压缩切点不计 steer」
+- **证据**：`archive/02-typescript-codecli/src/core-v2/agent.ts` 的 `steer()`/`drainSteering()`（排空点位置）；`archive/02-typescript-codecli/tests/core-v2/agent.test.ts`「steering：运行中入队，下一轮请求前进入日志」「压缩切点不计 steer」
 - **注意**：参考实现 README 原写「steering 有了（运行中插话）」，实测语义是轮界排空，措辞已改；行为选 A/B/C 仍待定。
 
 ## 三、阶段三才需要，现在只登记
@@ -130,7 +130,7 @@
   - A. `AuthzRequest` 附带 signal（或独立 context 参数），app 层审批 UI 自行监听并提前返回 deny
   - B. 内核在 abort 时主动短路等待中的 authz，以结构化 aborted 结果收场（要处理审批 UI 与内核的竞态）
   - C. 不动，契约写明 authz 必须自行可取消
-- **证据**：`codecli/src/core-v2/agent.ts` executeBatch 的 preflight 段（authz 调用点未传 signal）；core-v2 README「已知取舍」的 fail-closed 条目
+- **证据**：`archive/02-typescript-codecli/src/core-v2/agent.ts` executeBatch 的 preflight 段（authz 调用点未传 signal）；core-v2 README「已知取舍」的 fail-closed 条目
 - **注意**：与 0011 分开写——0011 定权限的层级与拒绝的结构，本条只定 authz 这个缝的取消语义。
 
 ## 四、chatcli 与仓库事务（与论文研究无关）
@@ -139,7 +139,7 @@
 
 - **分歧**：chatcli 回迁代码的 docstring 与注释基本是英文（仅 `model.py` 有中文注释），与「注释与文档语言：中文」的仓库约定冲突。
 - **候选方向**：A. 全部翻译为中文；B. 保持原样，新增注释用中文；C. 保持原样且不做约定。
-- **证据**：`../AGENTS.md` 第 7 节；`chatcli/sdk/` 下 15 个文件的 docstring 为英文。
+- **证据**：`../AGENTS.md` 第 7 节；`archive/01-python-chatcli/sdk/` 下 15 个文件的 docstring 为英文。
 
 ### 0006. chatcli 文本协议层（TextChatClient + TextProtocolAdapter）要不要撤并
 
@@ -149,7 +149,8 @@
 - **候选方向**：
   - A. 撤并：MattermostModel 加可注入 transport、直接实现 ModelAdapter，渲染/解析留在 SDK 作纯函数（对齐 OpenAI 适配器的「纯函数 + 注入 transport」模式）
   - B. 维持现状：保留 TextChatClient 协议与包装层，等第二个文本-only API 出现再议
-- **证据**：`TextChatClient` 生产实现仅 `MattermostModel` 一个（`chatcli/sdk/agent_sdk/text_protocol.py`）；`MattermostModel` 直连 urllib、无可注入点（`chatcli/sdk/app/model.py`），编解码路径的离线测试目前完全依赖 `ScriptedTextClient` 这条缝（`chatcli/sdk/test_agent_sdk.py` 的 `TextProtocolAdapterTests`）；OpenAI 适配器的对照模式见 `chatcli/sdk/app/openai_common.py` 与 `chat_completions.py` 的 transport 注入；`experiments/text-protocol/README.md` 计划产出第 4 条正面对「文本协议下 LlmAdapter 边界」提问，其实验结论与本条互相影响。
+- **证据**：`archive/01-python-chatcli/sdk/app/adapters/mattermost.py` 现已是唯一实现，内部同时含 codec 与 `MattermostModel`（transport 可注入，见同文件 707–751 行）；编解码的离线测试走 `archive/01-python-chatcli/sdk/test_app.py` 的 `MattermostModelTests`；OpenAI 适配器的对照模式见 `archive/01-python-chatcli/sdk/app/adapters/openai_common.py` 与 `chat_completions.py` 的 transport 注入；`experiments/text-protocol/README.md` 计划产出第 4 条正面对「文本协议下 LlmAdapter 边界」提问，其实验结论与本条互相影响。
+- **路径变更说明（2026-11-30）**：本条早先引用的 `chatcli/sdk/agent_sdk/text_protocol.py`、`chatcli/sdk/app/model.py`（当时路径）、`ScriptedTextClient` 均已在 2026-10-24 的撤并中删除，只剩 `__pycache__` 里的旧字节码；上面已改为现存文件，2026-11-30 随项目归档入 `archive/01-python-chatcli/`。
 - **注意**：撤并不是删缝，是把缝从文本层挪到传输层——任一方案都得回答「离线测试从哪注入」。
 
 ### 0007. `ToolExecutor.list_tools` 要不要改为逐轮重读（渐进式工具披露的前提）
@@ -158,7 +159,7 @@
 - **候选方向**：
   - A. 维持现状：当前只有四个工具，逐轮重读暂无消费者
   - B. 逐轮重读：SDK 不加披露功能，披露策略是 `ToolExecutor` 实现内部的状态机（如带 `reveal()` 的注册表 + 一个 discover 工具）；循环守卫改为对「本次请求实际展示的清单」生效
-- **证据**：`chatcli/sdk/agent_sdk/agent.py` 的快照守卫与 `test_agent_sdk.py` 的 `ToolSnapshotTests`；`AGENTS.md` §8 为 MCP / Skills 预留的接缝（大工具清单是渐进式披露的真实动机，Claude Code 的 Skills 是其典型形态）；Mattermost 侧每轮重渲染 system，B 无额外成本
+- **证据**：`archive/01-python-chatcli/sdk/agent_sdk/agent.py` 的快照守卫与 `test_agent_sdk.py` 的 `ToolSnapshotTests`；`AGENTS.md` §8 为 MCP / Skills 预留的接缝（大工具清单是渐进式披露的真实动机，Claude Code 的 Skills 是其典型形态）；Mattermost 侧每轮重渲染 system，B 无额外成本
 - **注意**：B 会翻转 0006 伴生语义「中途注册的工具对本次 run 不可见」；但「守卫验证的是模型看到的清单而非存在的清单」这条不变量在两个方案下都成立——未揭示的工具即使被幻觉点名也会被拦下回灌。
 
 ---

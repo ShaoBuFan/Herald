@@ -6,7 +6,7 @@
 
 ## 计划产出
 
-1. 一份格式规范 + 错误分类（**已就绪**：[`protocol/FORMAT.md`](protocol/FORMAT.md) locked v0.5）
+1. 一份格式规范 + 错误分类（**已就绪**：[`protocol/format.md`](protocol/format.md) locked v0.5）
 2. 真实模型输出的语料 + 格式服从率（脚本采集，待跑）
 3. parser + 最小循环：Python 原型已可跑（[`python/`](python/README.md)）；TS 版由作者写
 4. 对 `LlmAdapter` 边界的判断：文本协议下 loop 需要改多少
@@ -23,10 +23,10 @@
 experiments/text-protocol/
   README.md
   package.json
-  protocol/         # FORMAT.md（规范）/ PROMPT.md（prompt 契约）/ EXAMPLE.md（交互样例）
-  corpus/           # prompts/（样例任务）+ raw/（真实模型输出）
+  protocol/         # format.md（规范）/ prompt.md（prompt 契约）/ example.md（交互样例）
+  corpus/           # prompts/（样例任务）+ raw/（采集脚本输出，待生成）+ transcripts/（mini_agent 日志）+ derived/（派生视图）
   python/           # Python 最小实现（DeepSeek，纯标准库）
-  model/            # 传输层类型 + ScriptedModel（测试替身）
+  ts/               # TS 实现：wire 类型 + prompt 文件解析 + ScriptedModel（测试替身）
   tests/            # TS 测试；语料 fixtures 后续加在这里
   scripts/          # 采语料的临时脚本
   loop/             # 待作者创建：TS 版最小循环 + 错误策略
@@ -73,9 +73,10 @@ python mini_agent.py "读一下 README.md 并总结" --workspace ..
 1. 任务写在 `corpus/prompts/task-XX.md`，格式见 [`corpus/README.md`](corpus/README.md)（已有 task-01/02/03 三个样例）。
 2. `export DEEPSEEK_API_KEY=...`（不进仓库）。
 3. `node scripts/collect-corpus.ts --messages corpus/prompts/task-01.md --tag task-01`
-4. 原始响应写进 `corpus/raw/`，stdout 同时打印文本内容。
+4. 原始响应写进 `corpus/raw/`（该目录由脚本首次运行时创建，当前尚未生成），stdout 同时打印文本内容。
+5. `python/mini_agent.py --transcript <path>` 另会生成 agent 循环的完整日志，现有样例在 `corpus/transcripts/`。
 
-一次完整交互与失败分支的样例见 [`protocol/EXAMPLE.md`](protocol/EXAMPLE.md)。
+一次完整交互与失败分支的样例见 [`protocol/example.md`](protocol/example.md)。
 
 `scripts/collect-corpus.ts` 是采集工具，**不是最终 adapter**：没有流式、没有工具调用重组、没有重试。adapter 由作者写。
 

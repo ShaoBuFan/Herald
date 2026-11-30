@@ -8,7 +8,7 @@ import test from "node:test";
 import { loadEnvFiles } from "../../src/app/env.js";
 import {
   createFakeMattermostServer,
-} from "../../src/fake-mattermost-server.js";
+} from "../../src/dev/fake-mattermost-server.js";
 import {
   MattermostModel,
   type MattermostConfig,

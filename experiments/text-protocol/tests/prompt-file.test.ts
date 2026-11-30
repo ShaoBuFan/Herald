@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { parseMessagesFile } from '../model/prompt-file.ts'
+import { parseMessagesFile } from '../ts/prompt-file.ts'
 
 const SECTIONED = `# task-01
 

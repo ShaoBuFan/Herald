@@ -213,8 +213,6 @@ Karpathy 在 2023-04-02 把跑偏归因于**有限的上下文窗口**。
 > - **§8** 的 OpenAI 时间线（见下）。
 >
 > **`prehistory.md` 用七篇 PDF 复核过 CoT / Self-Consistency / WebGPT / SayCan / Inner Monologue / Zero-shot CoT 六篇，本文对这几篇的描述已随之校正；但本文引用的非论文材料（官方博客、仓库、二手分析）没有第二来源可对。**
->
-> **`prehistory.md` 用七篇 PDF 复核过 CoT / Self-Consistency / WebGPT / SayCan / Inner Monologue / Zero-shot CoT 六篇，本文对这几篇的描述已随之校正；但本文引用的非论文材料（官方博客、仓库、二手分析）没有第二来源可对。**
 
 - **前史（ReAct 继承了什么）已由 [`react-prehistory.md`](react-prehistory.md) 补上**（2026-09-21）。该文覆盖 CoT、Self-Consistency、Least-to-Most、Self-Ask、RAG、Toolformer、WebGPT、SayCan、Inner Monologue、MRKL、Zero-shot CoT，并从 ReAct v3 的参考文献表逐条核实了引用关系。本文不再展开。
 - OpenAI 函数调用与 DevDay 的官方页面（openai.com）在调研环境中不可达，时间与内容来自搜索覆盖，未读原文。

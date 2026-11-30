@@ -4,7 +4,7 @@
  *
  * 用法：
  *   export DEEPSEEK_API_KEY=...
- *   node scripts/collect-corpus.ts --messages corpus/prompts/task-01.json --tag task-01
+ *   node scripts/collect-corpus.ts --messages corpus/prompts/task-01.md --tag task-01
  *
  * 可选环境变量：DEEPSEEK_BASE_URL（默认 https://api.deepseek.com）、DEEPSEEK_MODEL（默认 deepseek-chat）。
  * 这是实验室工具：没有流式、没有工具调用重组、没有重试。
@@ -13,8 +13,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-import { parseMessagesFile } from '../model/prompt-file.ts'
-import type { ChatMessage } from '../model/types.ts'
+import { parseMessagesFile } from '../ts/prompt-file.ts'
+import type { ChatMessage } from '../ts/types.ts'
 
 const corpusRawDir = fileURLToPath(new URL('../corpus/raw/', import.meta.url))
 const baseUrl = (process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com').replace(/\/+$/, '')

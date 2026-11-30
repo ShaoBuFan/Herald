@@ -1,5 +1,5 @@
-import { InvalidModelResponseError } from "./core/errors.js";
-import { parseResponse } from "./app/adapters/mattermost-protocol.js";
+import { InvalidModelResponseError } from "../core/errors.js";
+import { parseResponse } from "../app/adapters/mattermost-protocol.js";
 
 /**
  * 伪 Mattermost API 与它的监视器共用的类型与解析。

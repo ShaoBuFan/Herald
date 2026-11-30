@@ -9,7 +9,7 @@
 ## 它是什么
 
 v1 内核（`src/core/`）是「消息数组 + 完整 turn 回调」的最小闭环。v2 在**不改动
-v1 与 app 层任何一行**的前提下，把 [`docs/decisions/README.md`](../../docs/decisions/README.md)
+v1 与 app 层任何一行**的前提下，把 [`docs/decisions/README.md`](../../../../docs/decisions/README.md)
 待决清单里的四个内核边界问题各给出一个可运行、可测试的示范立场：
 
 | 待决条目 | 问题 | v2 的示范立场 |
