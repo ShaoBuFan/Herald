@@ -54,7 +54,7 @@ Herald 主体仍在调研与设计阶段，技术选型与代码目录尚未确�
 | [`archive/`](archive/README.md) | **历史阶段**：`01-python-chatcli`（公司版在家里的复刻，81 例）与 `02-typescript-codecli`（TS/Ink 重构，196 例）。只读保留，不再新增功能，测试仍应通过 |
 | [`experiments/`](experiments/README.md) | 实验区，每个实验可整体删除；当前有 `text-protocol` 与 `deepseek-content-corruption` 两个实验（[`experiments/README.md`](experiments/README.md)） |
 
-协作约定与路线图的完整版在 [`AGENTS.md`](AGENTS.md)。
+协作约定与路线图的完整版在 [`AGENTS.md`](AGENTS.md)；分支模型、PR 流程、冲突处理与主分支保护规则见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
 
 ## 范围之外
 
