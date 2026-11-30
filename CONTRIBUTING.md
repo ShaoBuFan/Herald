@@ -229,6 +229,42 @@ Issue 是 GitHub 上唯一"不需要代码就能存在"的协作对象。需要�
 
 GitLab 把 Issue 和 MR 合成一个对象，MR 可以先于代码存在；GitHub 拆成两个，PR 必须有 diff。所以 GitHub 上的等价做法是：**Issue 管需求，Draft PR 管变更**。
 
+### 3.3 从 Issue 创建分支
+
+网页：打开 Issue → 右侧 **Development** → **Create a branch** → 改分支名 → base 选 `main` → **Create branch**。
+
+命令行：
+
+```bash
+gh issue develop 4 --name docs/issue-first --base main --checkout
+```
+
+分支已存在、要事后关联：Issue 右侧 **Development** → 选择该分支 → **Apply**。注意：**手动命名成 `4-foo` 不会自动关联**——关联是动作产生的，不是名字产生的。
+
+GitHub 不会为"创建分支"生成时间线事件，关联记录只在 Development 区。这是与 GitLab 的一处差异。
+
+### 3.4 把 commit 和 PR 关联到 Issue
+
+commit message 里写 `#N` 会产生交叉引用：
+
+```bash
+git commit -m "docs: 补充 Issue-first 任务流 (#4)"
+```
+
+PR 描述里写关闭关键字（推荐，溯源最完整）：
+
+```bash
+gh pr create --base main --body "Closes #4"
+```
+
+规则：
+
+- 关键字：`close/closes/closed`、`fix/fixes/fixed`、`resolve/resolves/resolved`
+- **PR 的目标分支必须是仓库默认分支（main）**，否则关键字被静默忽略，Issue 不会关闭
+- 合并进 main 时 Issue 自动关闭
+- 只在 commit 里写关闭关键字也会关 Issue，但 PR 不会被列为 linked PR——所以 PR 描述里也要写
+- 一个 PR 最多关联 10 个 Issue，一个 Issue 最多关联 10 个 PR
+
 ---
 
 ## 4. 主分支保护
