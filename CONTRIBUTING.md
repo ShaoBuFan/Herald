@@ -117,6 +117,8 @@ gh pr ready
 
 **反模式**：用 Draft PR 当"也许要合"的探索容器。结果是 PR 里堆满试错 diff，审查不可读；而且 PR 一开，就有了"这件事要进 main"的隐含承诺，会诱导你在没想清楚时继续做下去。
 
+需要先把任务描述清楚、再交给别人（或几天后的自己）的，用 Issue 当容器，见 §3。
+
 ### 2.1 从最新 main 切分支
 
 ```bash
@@ -236,7 +238,7 @@ GitLab 把 Issue 和 MR 合成一个对象，MR 可以先于代码存在；GitHu
 命令行：
 
 ```bash
-gh issue develop 4 --name docs/issue-first --base main --checkout
+gh issue develop <N> --name feat/你的分支名 --base main --checkout
 ```
 
 分支已存在、要事后关联：Issue 右侧 **Development** → 选择该分支 → **Apply**。注意：**手动命名成 `4-foo` 不会自动关联**——关联是动作产生的，不是名字产生的。
@@ -248,13 +250,13 @@ GitHub 不会为"创建分支"生成时间线事件，关联记录只在 Develop
 commit message 里写 `#N` 会产生交叉引用：
 
 ```bash
-git commit -m "docs: 补充 Issue-first 任务流 (#4)"
+git commit -m "docs: 补充 Issue-first 任务流 (#<N>)"
 ```
 
 PR 描述里写关闭关键字（推荐，溯源最完整）：
 
 ```bash
-gh pr create --base main --body "Closes #4"
+gh pr create --base main --body "Closes #<N>"
 ```
 
 规则：
