@@ -188,7 +188,7 @@ PR 上会自动跑三个 job：
 
 ### 2.5 合并
 
-用 **merge commit**（GitHub 的 "Create a merge commit"），**不要 squash**。原因见 §6：merge commit 会把 PR 号和源分支名写进 main 的历史，这是溯源的关键。
+用 **merge commit**（GitHub 的 "Create a merge commit"），**不要 squash**。原因见 §7：merge commit 会把 PR 号和源分支名写进 main 的历史，这是溯源的关键。
 
 合并前确认：
 
@@ -204,11 +204,11 @@ git branch -d feat/agent-loop             # 本地
 git push origin --delete feat/agent-loop  # 远程
 ```
 
-**已合并的分支可以放心删**——提交已经在 main 里，PR 记录永久保留，分支名已经写进 merge commit。详见 §6。
+**已合并的分支可以放心删**——提交已经在 main 里，PR 记录永久保留，分支名已经写进 merge commit。详见 §7。
 
 ---
 
-## 3. 主分支保护
+## 4. 主分支保护
 
 `main` 在 GitHub 上开启了分支保护，规则如下（2026-11-30 配置）：
 
@@ -273,7 +273,7 @@ JSON
 
 ---
 
-## 4. 解决冲突
+## 5. 解决冲突
 
 ### 4.1 冲突从哪来
 
@@ -343,7 +343,7 @@ git push --force-with-lease
 
 ---
 
-## 5. 发布
+## 6. 发布
 
 ```bash
 git switch main && git pull --ff-only
@@ -356,7 +356,7 @@ gh release create v0.1.0 --title "v0.1.0" --notes "……"
 
 ---
 
-## 6. 删了分支还能溯源吗
+## 7. 删了分支还能溯源吗
 
 能。删分支删的只是**指针和名字**，不是提交。
 
@@ -385,13 +385,13 @@ gh release create v0.1.0 --title "v0.1.0" --notes "……"
 
 ---
 
-## 7. 常见问题
+## 8. 常见问题
 
 **Q：CI 红了怎么办？**
 先看是哪个 job。本地复现同一命令（§2.4），修好再 push。PR 上会重新跑。
 
 **Q：PR 提示 "branch is out of date"？**
-main 在 PR 期间前进了。按 §4.2 rebase 到 `origin/main`，解决冲突后 `git push --force-with-lease`。
+main 在 PR 期间前进了。按 §5.2 rebase 到 `origin/main`，解决冲突后 `git push --force-with-lease`。
 
 **Q：`git pull` 报 "may have crashed in this repository earlier / index.lock"？**
 上一次 git 进程异常退出留了锁。确认没有 git 在跑后，删掉 `.git/index.lock` 再重试：
@@ -410,7 +410,7 @@ rm .git/index.lock
 
 ---
 
-## 8. 这套流程的取舍
+## 9. 这套流程的取舍
 
 - **优点**：main 永远可运行、可发布；每个改动有 PR 记录和 CI 证据；历史线性，容易定位问题；没有长期分支的合并债务。
 - **代价**：多一步 PR；strict 模式下偶尔要 rebase；单人团队也要假装有"评审"这一环。
