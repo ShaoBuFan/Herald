@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codecli:
+    name: codecli (TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: archive/02-typescript-codecli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: archive/02-typescript-codecli/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+  chatcli:
+    name: chatcli (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: archive/01-python-chatcli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Test
+        run: python -m unittest discover -s sdk -p 'test_*.py'
+
+  experiments:
+    name: experiments (text-protocol)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Test (TypeScript)
+        working-directory: experiments/text-protocol
+        run: node --test --test-isolation=none
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Test (Python)
+        working-directory: experiments/text-protocol/python
+        run: python -m unittest test_mini_agent
