@@ -13,10 +13,12 @@ git switch main && git pull --ff-only     # 1. 从最新主干出发
 git switch -c feat/短任务名                # 2. 切分支
 # …改代码，小步提交…
 git push -u origin feat/短任务名           # 3. 推送
-gh pr create --base main                  # 4. 开 PR
+gh pr create --base main                  # 4. 开 PR（跨天/交接任务改用 --draft）
 # 5. 等 CI（会自动跑）→ 合并 → 删分支
 git switch main && git pull --ff-only     # 6. 回到最新主干
 ```
+
+短任务写完再开 PR；跨天、交接或方向不确定的任务，用 `gh pr create --draft` 先开，完成时 `gh pr ready`。判断标准见 §2.0。
 
 违规操作会被拒绝：
 
@@ -77,6 +79,29 @@ git push --force origin main  # ✗ 同样拒绝
 
 ## 2. 一次完整的功能开发
 
+### 2.0 先写后开，还是先开再写
+
+PR 有两种开法。选哪种由任务属性决定，不由个人习惯决定：
+
+| 情况 | 用哪种 | 命令 |
+|---|---|---|
+| `spike/*` 探索 | **不开 PR** | — |
+| 半小时内完成、改动集中 | **PR-last**：写完再开 | `gh pr create` |
+| 超过一个工作时段 / 跨天 | **PR-first**：先开 Draft | `gh pr create --draft` |
+| 要交接（AI 或别人接着写） | **PR-first** | 同上 |
+| 方案不确定，想早点拿反馈 | **PR-first** | 同上 |
+| 想从第一条提交就拿到 CI 信号 | **PR-first** | 同上 |
+
+Draft PR 的含义：不可合并、不触发"请审查"通知，但 diff、commit 列表、CI 状态照常更新。开发完成后转正：
+
+```bash
+gh pr ready
+```
+
+**两种方式最终的审查对象完全相同**：base 到分支最新状态的累计 diff（GitHub 的 "Files changed" 页）。区别只是这份 diff 什么时候开始被别人看见。
+
+**不要给短任务开 Draft**——多一步转正，没有任何收益。
+
 ### 2.1 从最新 main 切分支
 
 ```bash
@@ -100,9 +125,21 @@ chore: 升级 CI 的 Node 版本
 
 ### 2.3 推送并开 PR
 
+**PR-last（短任务）**：写完再推、再开。
+
 ```bash
 git push -u origin feat/agent-loop
 gh pr create --base main --title "feat: 加入最小 agent 循环" --body "……"
+```
+
+**PR-first（跨天/交接任务）**：切完分支就开 Draft，边写边推。
+
+```bash
+gh pr create --draft --base main --title "feat: 加入最小 agent 循环" --body "计划：…… 验收：……"
+# 开发期间
+git push
+# 完成
+gh pr ready
 ```
 
 PR 正文至少写三件事：
@@ -110,6 +147,8 @@ PR 正文至少写三件事：
 1. **改了什么**（一段话）
 2. **为什么**（关联的问题/决策）
 3. **怎么验**（本地跑了什么、CI 跑什么）
+
+Draft 开头写的计划到结束时可能已经变了——**合并前回头更新一次正文**，别让描述和 diff 对不上。
 
 ### 2.4 等 CI
 
