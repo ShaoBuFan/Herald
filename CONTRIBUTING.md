@@ -265,6 +265,25 @@ gh pr create --base main --body "Closes #4"
 - 只在 commit 里写关闭关键字也会关 Issue，但 PR 不会被列为 linked PR——所以 PR 描述里也要写
 - 一个 PR 最多关联 10 个 Issue，一个 Issue 最多关联 10 个 PR
 
+### 3.5 什么时候用 Issue-first
+
+- 任务要交接给别人，或隔几天后由自己继续
+- 需要先写清验收标准再动手
+- 一个 Issue 会拆成多个 PR
+- 想从第一天就有"为什么做"的书面记录
+
+短任务、单点修改不需要 Issue——直接切 `feat/*` 分支、开 PR 即可。
+
+### 3.6 与 GitLab 的差异
+
+| | GitLab | GitHub |
+|---|---|---|
+| 任务容器 | Issue | Issue |
+| 变更容器 | Leader 可以预先创建空 MR | PR 必须有 diff |
+| 交接物 | Issue + MR | Issue + 分支；PR 由写代码的人开 |
+| 分支创建记录 | 写入 Issue 时间线 | 只在 Development 区 |
+| Leader 的控制点 | 建 MR、指派 | 评审、合并 |
+
 ---
 
 ## 4. 主分支保护
