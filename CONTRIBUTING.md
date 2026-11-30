@@ -13,10 +13,12 @@ git switch main && git pull --ff-only     # 1. 从最新主干出发
 git switch -c feat/短任务名                # 2. 切分支
 # …改代码，小步提交…
 git push -u origin feat/短任务名           # 3. 推送
-gh pr create --base main                  # 4. 开 PR
+gh pr create --base main                  # 4. 开 PR（跨天/交接任务改用 --draft）
 # 5. 等 CI（会自动跑）→ 合并 → 删分支
 git switch main && git pull --ff-only     # 6. 回到最新主干
 ```
+
+短任务写完再开 PR；跨天或要交接的任务，用 `gh pr create --draft` 先开，完成时 `gh pr ready`。**方案本身还没定的，别开 PR——去 `spike/*`**。判断标准见 §2.0。
 
 违规操作会被拒绝：
 
@@ -49,6 +51,8 @@ git push --force origin main  # ✗ 同样拒绝
 | **功能待合并** | `feat/*` `fix/*` `chore/*` `docs/*` `refactor/*` | 小时～2 天 | `main` | `main`（PR） | CI + 自查 |
 | **快速试验** | `spike/*` | 可长可短 | `main` | **不合并** | 无 |
 
+`spike/*` **既不合并不开 PR**；其余分支"什么时候开 PR、要不要 Draft"见 §2.0。
+
 **前缀的含义**（Conventional Commits 风格，只表示改动性质，不是不同层级）：
 
 | 前缀 | 用于 |
@@ -77,6 +81,42 @@ git push --force origin main  # ✗ 同样拒绝
 
 ## 2. 一次完整的功能开发
 
+### 2.0 先写后开，还是先开再写
+
+PR 有两种开法。选哪种由任务属性决定，不由个人习惯决定：
+
+| 情况 | 用哪种 | 命令 |
+|---|---|---|
+| 要不要做、能不能做都还不确定 | **去 `spike/*`，不开 PR** | — |
+| 要做，但实现路径完全没想清 | 先 spike 验证，确定后再开分支 | — |
+| 半小时内完成、改动集中 | **PR-last**：写完再开 | `gh pr create` |
+| 超过一个工作时段 / 跨天 | **PR-first**：先开 Draft | `gh pr create --draft` |
+| 要交接（AI 或别人接着写） | **PR-first** | 同上 |
+| 想从第一条提交就拿到 CI 信号 | **PR-first** | 同上 |
+
+**关键区分：Draft PR 解决的是"可见性"，不是"不确定性"。**
+
+- **方案本身不确定**（做不做、用哪种做法）→ 这是探索，去 `spike/*`。spike 不开 PR，因为它不承诺合并；给它开 PR 等于提前承诺，试错过程还会全部留在 diff 里，最后要么带着垃圾合并，要么废弃一个已经公开的 PR。
+- **方案已定，只是实现要花时间或需要别人看见** → 这才是 Draft PR 的场景。
+
+判断只需要三个问题，任一为"是"就用 Draft：
+
+1. 有第二个人（或协作者）需要在过程中看到进展吗？
+2. 改动会跨天，但确定要合并吗？
+3. 想从第一次提交就拿到 CI 信号吗？
+
+三个都"否" → 短任务，PR-last。
+
+Draft PR 的含义：不可合并、不触发"请审查"通知，但 diff、commit 列表、CI 状态照常更新。开发完成后转正：
+
+```bash
+gh pr ready
+```
+
+**两种方式最终的审查对象完全相同**：base 到分支最新状态的累计 diff（GitHub 的 "Files changed" 页）。区别只是这份 diff 什么时候开始被别人看见。
+
+**反模式**：用 Draft PR 当"也许要合"的探索容器。结果是 PR 里堆满试错 diff，审查不可读；而且 PR 一开，就有了"这件事要进 main"的隐含承诺，会诱导你在没想清楚时继续做下去。
+
 ### 2.1 从最新 main 切分支
 
 ```bash
@@ -100,9 +140,21 @@ chore: 升级 CI 的 Node 版本
 
 ### 2.3 推送并开 PR
 
+**PR-last（短任务）**：写完再推、再开。
+
 ```bash
 git push -u origin feat/agent-loop
 gh pr create --base main --title "feat: 加入最小 agent 循环" --body "……"
+```
+
+**PR-first（跨天/交接任务）**：切完分支就开 Draft，边写边推。
+
+```bash
+gh pr create --draft --base main --title "feat: 加入最小 agent 循环" --body "计划：…… 验收：……"
+# 开发期间
+git push
+# 完成
+gh pr ready
 ```
 
 PR 正文至少写三件事：
@@ -110,6 +162,8 @@ PR 正文至少写三件事：
 1. **改了什么**（一段话）
 2. **为什么**（关联的问题/决策）
 3. **怎么验**（本地跑了什么、CI 跑什么）
+
+Draft 开头写的计划到结束时可能已经变了——**合并前回头更新一次正文**，别让描述和 diff 对不上。
 
 ### 2.4 等 CI
 
