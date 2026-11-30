@@ -117,6 +117,8 @@ gh pr ready
 
 **反模式**：用 Draft PR 当"也许要合"的探索容器。结果是 PR 里堆满试错 diff，审查不可读；而且 PR 一开，就有了"这件事要进 main"的隐含承诺，会诱导你在没想清楚时继续做下去。
 
+需要先把任务描述清楚、再交给别人（或几天后的自己）的，用 Issue 当容器，见 §3。
+
 ### 2.1 从最新 main 切分支
 
 ```bash
@@ -188,7 +190,7 @@ PR 上会自动跑三个 job：
 
 ### 2.5 合并
 
-用 **merge commit**（GitHub 的 "Create a merge commit"），**不要 squash**。原因见 §6：merge commit 会把 PR 号和源分支名写进 main 的历史，这是溯源的关键。
+用 **merge commit**（GitHub 的 "Create a merge commit"），**不要 squash**。原因见 §7：merge commit 会把 PR 号和源分支名写进 main 的历史，这是溯源的关键。
 
 合并前确认：
 
@@ -204,11 +206,89 @@ git branch -d feat/agent-loop             # 本地
 git push origin --delete feat/agent-loop  # 远程
 ```
 
-**已合并的分支可以放心删**——提交已经在 main 里，PR 记录永久保留，分支名已经写进 merge commit。详见 §6。
+**已合并的分支可以放心删**——提交已经在 main 里，PR 记录永久保留，分支名已经写进 merge commit。详见 §7。
 
 ---
 
-## 3. 主分支保护
+## 3. Issue-first 任务流
+
+Issue 是 GitHub 上唯一"不需要代码就能存在"的协作对象。需要先把任务描述清楚、再交给别人（或几天后的自己）时，用它当容器。
+
+### 3.1 Issue 里写什么
+
+- **目标**：要解决什么问题，一句话说清
+- **边界**：这次不做什么（防止范围蔓延）
+- **验收标准**：可勾选的清单，做完逐条打勾
+- **关联**：相关的设计文档、决策条目、上一个 Issue
+
+### 3.2 两种容器，各管一段
+
+| 容器 | 装什么 | 什么时候出现 |
+|---|---|---|
+| Issue | 为什么做、验收标准、讨论 | 第一天 |
+| 分支 | 代码的物理载体 | 从 Issue 派生 |
+| Draft PR | 从第一笔提交到最新的累计 diff | 第一笔提交之后 |
+
+GitLab 把 Issue 和 MR 合成一个对象，MR 可以先于代码存在；GitHub 拆成两个，PR 必须有 diff。所以 GitHub 上的等价做法是：**Issue 管需求，Draft PR 管变更**。
+
+### 3.3 从 Issue 创建分支
+
+网页：打开 Issue → 右侧 **Development** → **Create a branch** → 改分支名 → base 选 `main` → **Create branch**。
+
+命令行：
+
+```bash
+gh issue develop <N> --name feat/你的分支名 --base main --checkout
+```
+
+分支已存在、要事后关联：Issue 右侧 **Development** → 选择该分支 → **Apply**。注意：**手动命名成 `4-foo` 不会自动关联**——关联是动作产生的，不是名字产生的。
+
+GitHub 不会为"创建分支"生成时间线事件，关联记录只在 Development 区。这是与 GitLab 的一处差异。
+
+### 3.4 把 commit 和 PR 关联到 Issue
+
+commit message 里写 `#N` 会产生交叉引用：
+
+```bash
+git commit -m "docs: 补充 Issue-first 任务流 (#<N>)"
+```
+
+PR 描述里写关闭关键字（推荐，溯源最完整）：
+
+```bash
+gh pr create --base main --body "Closes #<N>"
+```
+
+规则：
+
+- 关键字：`close/closes/closed`、`fix/fixes/fixed`、`resolve/resolves/resolved`
+- **PR 的目标分支必须是仓库默认分支（main）**，否则关键字被静默忽略，Issue 不会关闭
+- 合并进 main 时 Issue 自动关闭
+- 只在 commit 里写关闭关键字也会关 Issue，但 PR 不会被列为 linked PR——所以 PR 描述里也要写
+- 一个 PR 最多关联 10 个 Issue，一个 Issue 最多关联 10 个 PR
+
+### 3.5 什么时候用 Issue-first
+
+- 任务要交接给别人，或隔几天后由自己继续
+- 需要先写清验收标准再动手
+- 一个 Issue 会拆成多个 PR
+- 想从第一天就有"为什么做"的书面记录
+
+短任务、单点修改不需要 Issue——直接切 `feat/*` 分支、开 PR 即可。
+
+### 3.6 与 GitLab 的差异
+
+| | GitLab | GitHub |
+|---|---|---|
+| 任务容器 | Issue | Issue |
+| 变更容器 | Leader 可以预先创建空 MR | PR 必须有 diff |
+| 交接物 | Issue + MR | Issue + 分支；PR 由写代码的人开 |
+| 分支创建记录 | 写入 Issue 时间线 | 只在 Development 区 |
+| Leader 的控制点 | 建 MR、指派 | 评审、合并 |
+
+---
+
+## 4. 主分支保护
 
 `main` 在 GitHub 上开启了分支保护，规则如下（2026-11-30 配置）：
 
@@ -273,7 +353,7 @@ JSON
 
 ---
 
-## 4. 解决冲突
+## 5. 解决冲突
 
 ### 4.1 冲突从哪来
 
@@ -343,7 +423,7 @@ git push --force-with-lease
 
 ---
 
-## 5. 发布
+## 6. 发布
 
 ```bash
 git switch main && git pull --ff-only
@@ -356,7 +436,7 @@ gh release create v0.1.0 --title "v0.1.0" --notes "……"
 
 ---
 
-## 6. 删了分支还能溯源吗
+## 7. 删了分支还能溯源吗
 
 能。删分支删的只是**指针和名字**，不是提交。
 
@@ -385,13 +465,13 @@ gh release create v0.1.0 --title "v0.1.0" --notes "……"
 
 ---
 
-## 7. 常见问题
+## 8. 常见问题
 
 **Q：CI 红了怎么办？**
 先看是哪个 job。本地复现同一命令（§2.4），修好再 push。PR 上会重新跑。
 
 **Q：PR 提示 "branch is out of date"？**
-main 在 PR 期间前进了。按 §4.2 rebase 到 `origin/main`，解决冲突后 `git push --force-with-lease`。
+main 在 PR 期间前进了。按 §5.2 rebase 到 `origin/main`，解决冲突后 `git push --force-with-lease`。
 
 **Q：`git pull` 报 "may have crashed in this repository earlier / index.lock"？**
 上一次 git 进程异常退出留了锁。确认没有 git 在跑后，删掉 `.git/index.lock` 再重试：
@@ -410,7 +490,7 @@ rm .git/index.lock
 
 ---
 
-## 8. 这套流程的取舍
+## 9. 这套流程的取舍
 
 - **优点**：main 永远可运行、可发布；每个改动有 PR 记录和 CI 证据；历史线性，容易定位问题；没有长期分支的合并债务。
 - **代价**：多一步 PR；strict 模式下偶尔要 rebase；单人团队也要假装有"评审"这一环。
