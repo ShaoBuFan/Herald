@@ -8,6 +8,7 @@
 
 | 实验 | 回答什么问题 | 状态 | 入口 |
 |---|---|---|---|
+| [`python-api-basics/`](python-api-basics/README.md) | 用 Python 直接调大模型 API，最少需要知道什么？从发第一个请求、看懂响应 JSON 开始 | 进行中（作者学习实验，代码由作者自写；在 `spike/python-basics` 分支上推进） | 该目录 README |
 | [`text-protocol/`](text-protocol/README.md) | 只有 `[{role, content}]` 的 API 能否跑起 agent？难点是否只在格式定义与解析兜底 | 进行中（M0 完成） | 该目录 README |
 | [`deepseek-content-corruption/`](deepseek-content-corruption/README.md) | `deepseek-flash` 的 `content` 污染是否可复现、触发条件是什么 | 已产出证据（研究文档在 `docs/research/`） | 该目录 README |
 
