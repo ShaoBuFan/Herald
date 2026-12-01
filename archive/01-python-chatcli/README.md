@@ -2,7 +2,7 @@
 
 > **已归档（2026-11-30）：** 本目录是 Python 阶段的版本——公司里那版在家里的复刻（公司原版不在本仓库）。2026-10-20 入库，2026-11-17 最后一次改动；此后由 [`../02-typescript-codecli`](../02-typescript-codecli/) 接替。保留用于溯源与对照，不再新增功能；81 个离线测试仍应保持通过。
 
-一个微型 Agent 子项目，随 Herald 一起持续演进。
+一个微型 Agent 子项目，曾是 Herald 仓库的第一个可运行参照实现。
 
 ## 与 Herald 的关系
 
@@ -58,7 +58,7 @@
 开发与测试环境为 Python 3.13；语法层面最低 3.10（PEP 604 类型标注）。
 
 ```bash
-cd chatcli
+cd archive/01-python-chatcli
 python -m sdk.app
 ```
 
@@ -69,7 +69,7 @@ python -m sdk.app
 默认 `python -m sdk.app` 走 Mattermost。想先用 DeepSeek 的 key 试，用 `sdk.app.deepseek`：
 
 ```bash
-cd chatcli
+cd archive/01-python-chatcli
 cp .env.example .env          # 填入 DEEPSEEK_API_KEY
 python -m sdk.app.deepseek
 ```
@@ -78,11 +78,11 @@ python -m sdk.app.deepseek
 
 ```bash
 cd /d/CodeProject/AI/Herald
-cp experiments/text-protocol/python/.env .env   # 已有实验 key，可直接复用
-PYTHONPATH=chatcli python -m sdk.app.deepseek
+# 需要仓库根有 .env（可从 archive/01-python-chatcli/.env.example 复制并填入 key）
+PYTHONPATH=archive/01-python-chatcli python -m sdk.app.deepseek
 ```
 
-PowerShell 对应写法：`$env:PYTHONPATH="chatcli"; python -m sdk.app.deepseek`。
+PowerShell 对应写法：`$env:PYTHONPATH="archive/01-python-chatcli"; python -m sdk.app.deepseek`。
 
 - `DEEPSEEK_BASE_URL` 默认 `https://api.deepseek.com/v1`
 - `DEEPSEEK_MODEL` 默认 `deepseek-chat`
@@ -219,13 +219,14 @@ agent = Agent(model, tools, store, AgentConfig(system_prompt=...))
 测试全部离线，不依赖 API key 或网络：
 
 ```bash
-cd chatcli
+cd archive/01-python-chatcli
 python -m unittest discover -s sdk -p 'test_*.py' -v
 ```
 
 ## 状态
 
-- 当前只包含 `sdk/` 部分；原项目的 `bin/`、`data/`、`docs/`、`packaging/`、`src/`、`test/` 尚未加入。
-- `sdk/plan.md` 尚未补齐。
+- 已归档（2026-11-30），不再新增功能。以下为归档时的状态记录：
+- 当前只包含 `sdk/` 部分；原项目的 `bin/`、`data/`、`docs/`、`packaging/`、`src/`、`test/` 未加入（归档后不再计划加入）。
+- `sdk/plan.md` 未补齐（归档后不再计划补齐）。
 - 会话存档为语义 transcript（version 2），旧 JSON 文本协议会话在加载时自动迁移。
 - `agent_sdk` 仅使用 Python 标准库，无第三方依赖。

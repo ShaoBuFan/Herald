@@ -179,7 +179,9 @@ AI 做 review 时**指出问题和权衡，而不是顺手改掉**。发现问�
 - [x] 论文依赖图与阅读顺序
 - [ ] **作者读完 `docs/ref/` 里的七篇**，并就研究结论做复述验收
 
-> **这一阶段的产出全部由 AI 完成，作者尚未读原始论文。** 因此它**不算通过验收**，其中的判断不能直接当设计依据用——见 2.5 与第 9 节的说明。作者读完、能用自己的话讲出「ReAct 为什么那么设计、否决了什么」之后，这一阶段才算闭合。
+> **这一阶段的产出全部由 AI 完成，作者尚未读原始论文。** 因此它**不算通过验收**，其中的判断不能直接当既定设计依据用——见 2.5 与第 9 节的说明。作者读完、能用自己的话讲出「ReAct 为什么那么设计、否决了什么」之后，这一阶段才算闭合。
+>
+> **不阻塞阶段一动手**：不要为了“等 7 篇论文全部读完”而无限推迟写代码。阶段一的最小闭环可以先行启动，论文阅读与复述验收并行推进、边写边校。
 
 ### 阶段一：最小闭环（建立体感）
 
@@ -236,7 +238,7 @@ CLI 跑顺之后再做，当作独立的前端学习课题（React + Vite + SSE 
 | [`docs/`](docs/) | Herald 主体的工作区，四层分工见 2.6 | 主要工作区 |
 | [`archive/`](archive/README.md) | 历史阶段的两个实现：`01-python-chatcli/`（Python 最小 Agent）+ `02-typescript-codecli/`（TS + React Ink；含 `src/core/`、`src/core-v2/`、`src/app/`、`src/dev/` 与离线测试） | 只读归档 |
 | [`experiments/`](experiments/) | 实验室。**每个实验都可整体删除**，约定、里程碑与删除条件写在实验自己的 README | 两个实验 |
-| 根目录 | `README.md`、`AGENTS.md`、`LICENSE`、`.gitignore`、`.gitattributes` | — |
+| 根目录 | `README.md`、`AGENTS.md`、`CONTRIBUTING.md`、`LICENSE`、`.gitignore`、`.gitattributes`、`.github/workflows/ci.yml` | — |
 
 `docs/` 下四个子目录各司其职（分工见 2.6）：
 
@@ -249,7 +251,7 @@ CLI 跑顺之后再做，当作独立的前端学习课题（React + Vite + SSE 
 
 **不要提前建空目录。** 目录等到有实际内容时再建，并在其中放一份 `README.md` 说明职责——git 不跟踪空目录，而且空目录会诱导后来者猜测（或编造）它的用途。
 
-**Herald 主体的代码目录尚未确定。** 等作者自己定下技术选型和模块划分之后再写这一节，不要提前固化。归档实现与实验室已有各自的目录约定，不受此条影响。
+**Herald 主体的代码目录尚未建立。** 基础技术选型已定（见第 7 节），具体目录布局与模块划分等作者启动阶段一时再落盘并回填这一节，不要提前固化。归档实现与实验室已有各自的目录约定，不受此条影响。
 
 先记一条原则：**如果最终拆出内核层，内核的运行时依赖应尽量保持为零。** 这不是洁癖——它会逼你自己写 SSE 解析、自己处理流式工具调用重组，而这些恰恰是最值得亲手写一遍的东西。`archive/01-python-chatcli/sdk/agent_sdk` 已按此实现（仅 Python 标准库）；`archive/02-typescript-codecli/src/core/` 同样不依赖 Ink/React，只用 Node 标准库。
 
@@ -279,11 +281,12 @@ python -m sdk.app                                    # 运行 CLI，配置见其
 python -m unittest discover -s sdk -p 'test_*.py'    # 全部测试
 ```
 
-experiments/text-protocol（Node >= 24，零安装）：
+experiments/text-protocol（Node >= 24，零安装；含 Python 侧 27 例）：
 
 ```bash
 cd experiments/text-protocol
-node --test --test-isolation=none
+node --test --test-isolation=none                  # TS 侧 10 例
+(cd python && python -m unittest test_mini_agent)  # Python 侧 27 例
 ```
 
 等 Herald 主体的工具链定下来之后再回填它的命令。
@@ -292,7 +295,7 @@ node --test --test-isolation=none
 
 **环境事实**（本机已实测，供以后选型时参考）：
 
-- Node 24.19 / pnpm 11.22 已装；npm 源可达，但冷装偏慢（约 1s 基线延迟，批量传输慢）。
+- Node 24.x / pnpm 11.x 已装；npm 源可达，但冷装偏慢（约 1s 基线延迟，批量传输慢）。
 - Python 3.13.12 已装（归档实现 01 与实验室的 Python 部分实测可跑）。
 - pnpm 11 起不再读取 `package.json` 的 `pnpm` 字段，设置统一放在 `pnpm-workspace.yaml`。另外它有"执行脚本前先检查依赖状态"的行为：若有依赖的安装脚本未获授权，会直接报 `ERR_PNPM_IGNORED_BUILDS` 并拒绝执行**任何**脚本，包括 `tsc`。将来排查"连类型检查都跑不起来"时先看这里。
 - TypeScript 7 **已移除 `baseUrl`**，`paths` 直接相对于 `tsconfig.json` 解析。
@@ -313,7 +316,8 @@ node --test --test-isolation=none
 - **严格模式**：`strict` + `noUncheckedIndexedAccess`，全量开启。
 - **运行时**：Node >= 22.19。
 - **包管理**：pnpm。
-- **原生模块**：**禁用**。本机 node-gyp 未配置（MSVC 在 D 盘且不在 PATH），任何需要本地编译的依赖（`better-sqlite3`、`node-pty`、`tiktoken` 等）一律不用。持久化用 JSONL 而非 SQLite，正是出于此。
+- **原生模块**：**禁用**。本机 node-gyp 未配置（MSVC 在 D 盘且不在 PATH），任何需要本地编译的依赖（`better-sqlite3`、`node-pty`、`tiktoken` 等）一律不用。
+- **持久化格式**：优先用 JSONL 而非数据库，理由是追加写语义直观、人类可读可 diff、崩溃容错简单，且对齐 dsh / Pi / Codex（Node 22.5+ 已内置 `node:sqlite`，选 JSONL 是架构与学习取舍，而非因为装不上 SQLite）。
 
 **归档实现 02-typescript-codecli（CodeCLI）**
 
@@ -337,7 +341,7 @@ node --test --test-isolation=none
 
 **实验室（experiments/）**
 
-- 各实验的就地约定以其 README 为准，允许与正式工程不同（例如 text-protocol 用 Node 24 原生 TS 剥离、`.ts` 后缀导入、不做类型检查）。零依赖原则同样适用。
+- 各实验的就地约定以其 README 为准，允许与正式工程不同（例如 `text-protocol` 用 Node 24 原生 TS 剥离、`.ts` 后缀导入、不做类型检查）。原则上保持零依赖；若个别一次性探针出于效率需要引入少量第三方库（如 `deepseek-content-corruption` 使用 `requests`），须在实验 README 中显式声明，且不得外溢到正式工程。
 
 ---
 
@@ -367,7 +371,7 @@ node --test --test-isolation=none
 | dsh 设计笔记 | 上述仓库的 `.agents/notes/` | **1910 篇设计笔记**，记录每个子系统的理由与被否决方案 |
 | AGENT（早期实现） | `D:\CodeProject\AI\AGENT\` | 同类问题的一份对照答案 |
 | 论文原件 | `docs/ref/`（PDF 不入 git） | 已收录 7 篇（ReAct / CoT / Self-Consistency / SayCan / WebGPT / Inner Monologue / Zero-shot CoT）。清单与下载命令见 [`docs/ref/README.md`](docs/ref/README.md) |
-| 研究产出 | [`docs/research/`](docs/research/) | 已有六份：ReAct 线三份（后续影响、前史、论文依赖图）、架构/插件对照两份、线上实测一份（deepseek-flash content 污染） |
+| 研究产出 | [`docs/research/`](docs/research/) | 已有五份：ReAct 线三份（后续影响、前史、论文依赖图）、架构对照一份（Codex / Pi）、线上实测一份（deepseek-flash content 污染） |
 
 > **关于 AGENT**：它是很好的镜子，也是危险的拐杖。**建议在阶段一自己写完后再看**——那时它是有价值的对照；提前看就是抄，等于跳过整个学习过程。
 

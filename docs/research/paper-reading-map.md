@@ -33,12 +33,12 @@
 | 2022-01-28 | **CoT** | Scratchpads、WebGPT、GSM8K |
 | 2022-03-21 | Self-Consistency | CoT、GSM8K |
 | 2022-04-04 | SayCan | CoT |
+| 2022-05-01 | MRKL | — |
 | 2022-05-21 | Zero-shot CoT | CoT、Self-Consistency、Scratchpads、SayCan、GSM8K |
 | 2022-05-21 | Least-to-Most | CoT |
-| 2022-05-01 | MRKL | — |
 | 2022-07-12 | Inner Monologue | CoT、Scratchpads、SayCan、GSM8K |
-| 2022-10-07 | Self-Ask | CoT |
 | 2022-10-06 | **ReAct** | 以上全部（它是唯一的集大成者） |
+| 2022-10-07 | Self-Ask | CoT |
 | 2022-11-18 | PAL | CoT |
 | 2023-02-09 | Toolformer | CoT |
 
@@ -56,7 +56,7 @@
 | SayCan | | | | | ● | | | | | | |
 | Zero-shot CoT | | ● | ● | | ● | ● | ● | | | | |
 | Inner Monologue | | ● | ● | | ● | | ● | | | | |
-| ReAct | | ● | ● | ● | ● | ● | ● | ● | ● | ● | |
+| ReAct | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | |
 
 ※ **CoT 行有两处只对 v6 成立**：Self-Consistency（2022-03）与 SayCan（2022-04）都晚于 CoT v1（2022-01），它们是 CoT 修订版加进去的。见第 0 节。
 
@@ -65,8 +65,10 @@
 **从矩阵能直接读出的三件事**：
 
 1. **CoT 是被引最多的一篇**（五篇引它）——它是这个网络里的枢纽。
-2. **ReAct 是唯一横跨全部列的**，除了 RAG。它没引 RAG，RAG 是通过 WebGPT 间接进来的。
+2. **ReAct 横跨全部列**，是唯一的集大成者；RAG 也是被它直接引用的（参考文献表有 Lewis et al. 条目，正文亦引 `(Zhu et al., 2021; Lewis et al., 2020)`），并非只经 WebGPT 间接进入。
 3. **MRKL 是彻底的孤立节点**（零引用）；Least-to-Most 只被 ReAct 引用一次，其余六篇都没引它。
+
+> **勘误（2026-12-01）**：本条第 2 点初版写的是「ReAct 没引 RAG，RAG 是通过 WebGPT 间接进来的」，引用矩阵与 Mermaid 图也相应缺了 ReAct→RAG 这条边。回查 `docs/ref/2210.03629v3.pdf` 的参考文献表（Lewis et al., *Retrieval-augmented generation for knowledge-intensive NLP tasks*, NeurIPS 2020）与正文引文 `(Zhu et al., 2021; Lewis et al., 2020)`，确认 ReAct **直接引用了** RAG；`react-prehistory.md` §1 的核实表本来就是对的，本文漏改。成因：初版「未引」的误判在修正 Scratchpads 那条时只改了 prehistory，没有同步回这张矩阵。同一时段还修了 §1.1 时间轴的两处排序错误（MRKL 2022-05-01 误排在 05-21 之后；Self-Ask 10-07 误排在 ReAct 10-06 之前）。
 
 ### 1.3 可渲染的 Mermaid 版本
 
@@ -93,6 +95,7 @@ graph TD
     SayCan --> ReAct
     WebGPT --> ReAct
     Scratch --> ReAct
+    RAG --> ReAct
     L2M["Least-to-Most<br/>2022-05"] --> ReAct
     MRKL["MRKL<br/>2022-05"]:::iso
     classDef iso fill:#eee,stroke:#999,stroke-dasharray: 4 4

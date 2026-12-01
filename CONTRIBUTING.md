@@ -171,11 +171,11 @@ Draft 开头写的计划到结束时可能已经变了——**合并前回头更
 
 PR 上会自动跑三个 job：
 
-| Job | 内容 |
-|---|---|
-| `codecli (TypeScript)` | `pnpm typecheck` + `pnpm test`（196 例） |
-| `chatcli (Python)` | `unittest`（81 例） |
-| `experiments (text-protocol)` | Node 10 例 + Python 27 例 |
+| Job | 内容 | 是否必需 |
+|---|---|---|
+| `codecli (TypeScript)` | `pnpm typecheck` + `pnpm test`（196 例） | **必需**，红了不能合 |
+| `chatcli (Python)` | `unittest`（81 例） | **必需**，红了不能合 |
+| `experiments (text-protocol)` | Node 10 例 + Python 27 例 | 非必需，红了不阻塞（原因见 §4） |
 
 本地等价命令：
 
@@ -290,12 +290,12 @@ gh pr create --base main --body "Closes #<N>"
 
 ## 4. 主分支保护
 
-`main` 在 GitHub 上开启了分支保护，规则如下（2026-11-30 配置）：
+`main` 在 GitHub 上开启了分支保护，规则如下（2026-11-30 配置，2026-12-01 调整必需检查）：
 
 | 规则 | 值 | 效果 |
 |---|---|---|
 | 必须经 Pull Request | 是（批准数 0） | 任何人都不能直推 |
-| 必须通过状态检查 | `codecli (TypeScript)`、`chatcli (Python)`、`experiments (text-protocol)` | CI 红了不能合 |
+| 必须通过状态检查 | `codecli (TypeScript)`、`chatcli (Python)` | CI 红了不能合 |
 | 分支必须最新 | strict | PR 期间 main 前进了，要先同步才能合 |
 | 禁止 force push | 是 | 不能改写 main 历史 |
 | 禁止删除 | 是 | main 不能被删 |
@@ -303,6 +303,8 @@ gh pr create --base main --body "Closes #<N>"
 | 未解决评论 | 不能合并 | 讨论必须收口 |
 
 "批准数 0"是因为单人团队不需要自己批自己；将来有第二个人，把它改成 1。
+
+> **为什么 `experiments (text-protocol)` 不是必需检查（2026-12-01 移除）**：`experiments/` 的约定是「每个实验可整体删除」（见其 README），把它锁进必需检查会让删实验直接卡死所有 PR。CI 里的 `experiments (text-protocol)` job **仍然照常跑**、结果照常显示，只是红了不阻塞合并。将来若某个实验升格为正式工程，再把它加回必需列表。
 
 ### 查看当前保护设置
 
@@ -334,7 +336,7 @@ gh api -X PUT repos/ShaoBuFan/Herald/branches/main/protection --input - <<'JSON'
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["codecli (TypeScript)", "chatcli (Python)", "experiments (text-protocol)"]
+    "contexts": ["codecli (TypeScript)", "chatcli (Python)"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
@@ -355,12 +357,12 @@ JSON
 
 ## 5. 解决冲突
 
-### 4.1 冲突从哪来
+### 5.1 冲突从哪来
 
 trunk-based 下冲突只有一个来源：**你的分支和 main 改了同一处**。
 因为 main 受 strict 保护，PR 期间 main 前进了，GitHub 会提示 "This branch is out-of-date"，此时需要你把 main 的新提交同步进分支。
 
-### 4.2 首选做法：rebase
+### 5.2 首选做法：rebase
 
 ```bash
 git switch feat/agent-loop
@@ -370,7 +372,7 @@ git rebase origin/main
 
 rebase 把"你的提交"重新接到最新 main 后面，历史保持线性。**只对自己的功能分支 rebase，永远不要 rebase main 或别人的共享分支。**
 
-### 4.3 处理冲突
+### 5.3 处理冲突
 
 rebase 停下来时，`git status` 会列出冲突文件。每个文件里会出现：
 
@@ -389,7 +391,7 @@ main 上的版本
 3. `git add <文件>`
 4. `git rebase --continue`
 5. 全部解决后跑测试，确认没把逻辑改坏
-6. 强推（见 4.4）
+6. 强推（见 5.4）
 
 想放弃这次 rebase，回到开始前的状态：
 
@@ -397,7 +399,7 @@ main 上的版本
 git rebase --abort
 ```
 
-### 4.4 已经推送过的分支怎么更新
+### 5.4 已经推送过的分支怎么更新
 
 rebase 改写了提交，普通 push 会被拒绝。用 `--force-with-lease`：
 
@@ -407,7 +409,7 @@ git push --force-with-lease
 
 它比 `--force` 安全：如果远程在你 fetch 之后又被别人改过，它会拒绝推送，而不是覆盖。
 
-### 4.5 特殊冲突类型
+### 5.5 特殊冲突类型
 
 | `git status` 显示 | 含义 | 处理 |
 |---|---|---|
@@ -416,7 +418,7 @@ git push --force-with-lease
 | `deleted by us` / `deleted by them` | 一边删了、一边改了 | 想清楚该删还是该留，别机械选边 |
 | `both deleted` | 两边都删了 | `git rm <文件>` 即可 |
 
-### 4.6 两条原则
+### 5.6 两条原则
 
 1. **冲突解决不是"选一边"**。多数冲突需要理解两边意图后融合；机械选择会在几周后变成 bug。
 2. **解决完必须跑测试**。冲突合并出来的代码是唯一没被任何一次 CI 完整验证过的代码。

@@ -17,7 +17,7 @@ Markdown 输出支持标题、列表、代码块、行内代码/粗体，以及�
 需要 Node >= 20（开发环境实测 Node 24）和 pnpm。
 
 ```bash
-cd codecli
+cd archive/02-typescript-codecli
 pnpm install
 pnpm dev:deepseek      # DeepSeek / OpenAI 兼容入口（原生 tools + SSE）
 pnpm dev               # Mattermost 入口（XML 文本协议）
@@ -166,7 +166,7 @@ src/core-v2/              # 事件日志内核：追加式日志 + JSONL 持久�
   agent.ts                # 循环：日志为真相、消息由日志投影
   store.ts                # JSONL 读写（node:fs/node:crypto）
   openai-stream.ts        # SSE 分帧与 tool_call 重组
-  events.ts / tools.ts / models.ts / errors.ts / index.ts
+  events.ts / tools.ts / index.ts / adapter.ts / projection.ts
 src/app/
   adapters/
     openai-common.ts              # OpenAI wire 渲染/解析/HTTP
