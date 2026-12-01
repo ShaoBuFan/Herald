@@ -2,6 +2,11 @@
 * text=auto eol=lf
 
 # 文本文件（显式声明，便于跨平台统计与 diff）
+*.ts     text
+*.tsx    text
+*.js     text
+*.mjs    text
+*.cjs    text
 *.py     text
 *.md     text
 *.txt    text

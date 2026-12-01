@@ -48,7 +48,7 @@ PDF 是第三方版权材料，体积大且可重新下载，入库只会让仓�
 | `2201.11903v6.pdf` | Chain-of-Thought Prompting Elicits Reasoning in Large Language Models | v6（2023-01-10） | https://arxiv.org/abs/2201.11903v6 | [`react-prehistory.md`](../research/react-prehistory.md) §2.2 |
 | `2203.11171v4.pdf` | Self-Consistency Improves Chain of Thought Reasoning in Language Models | v4（ICLR 2023 camera ready，2023-03-07） | https://arxiv.org/abs/2203.11171v4 | [`react-prehistory.md`](../research/react-prehistory.md) §2.3、§6 |
 | `2207.05608v1.pdf` | Inner Monologue: Embodied Reasoning through Planning with Language Models | v1（2022-07-12，单版本） | https://arxiv.org/abs/2207.05608v1 | [`react-prehistory.md`](../research/react-prehistory.md) §1、§4.3、§6 |
-| `2205.11916v4.pdf` | Large Language Models are Zero-Shot Reasoners | v4（2023-03-14） | https://arxiv.org/abs/2205.11916v4 | [`react-prehistory.md`](../research/react-prehistory.md) §2.6、§4、§7 |
+| `2205.11916v4.pdf` | Large Language Models are Zero-Shot Reasoners | v4（2023-01-29） | https://arxiv.org/abs/2205.11916v4 | [`react-prehistory.md`](../research/react-prehistory.md) §2.6、§4、§7 |
 
 ## 为什么固定版本号
 
@@ -56,22 +56,24 @@ arXiv 的 v1 与最终版可能差很多（ReAct 的 v1 与 v3 页数就不同�
 
 ## 重新下载
 
+每条命令都带 `.pdf` 后缀，落盘文件名才能与上表一致，并落入根 `.gitignore` 的 `docs/ref/*.pdf` 规则（不带后缀会以无扩展名文件落盘，既对不上表，也逃出忽略规则）。
+
 ```powershell
 cd docs/ref
-curl.exe -LO https://arxiv.org/pdf/2210.03629v3
-curl.exe -LO https://arxiv.org/pdf/2204.01691v2
-curl.exe -LO https://arxiv.org/pdf/2112.09332v3
-curl.exe -LO https://arxiv.org/pdf/2201.11903v6
-curl.exe -LO https://arxiv.org/pdf/2203.11171v4
-curl.exe -LO https://arxiv.org/pdf/2207.05608v1
-curl.exe -LO https://arxiv.org/pdf/2205.11916v4
+curl.exe -LO https://arxiv.org/pdf/2210.03629v3.pdf
+curl.exe -LO https://arxiv.org/pdf/2204.01691v2.pdf
+curl.exe -LO https://arxiv.org/pdf/2112.09332v3.pdf
+curl.exe -LO https://arxiv.org/pdf/2201.11903v6.pdf
+curl.exe -LO https://arxiv.org/pdf/2203.11171v4.pdf
+curl.exe -LO https://arxiv.org/pdf/2207.05608v1.pdf
+curl.exe -LO https://arxiv.org/pdf/2205.11916v4.pdf
 ```
 
 ## 提取正文的文本
 
-本机装了 TeX Live，`pdftotext` 可用（`F:\Tex\texlive\2023\bin\windows\pdftotext.exe`）。提取时加 `-layout` 保留排版，否则表格会散：
+本机装了 TeX Live，`pdftotext` 可用（`F:\Tex\texlive\2023\bin\windows\pdftotext.exe`）。提取时加 `-layout` 保留排版，否则表格会散（输出路径按自己的临时目录改，下例是 Git Bash 写法）：
 
-```powershell
+```bash
 pdftotext -layout docs/ref/2210.03629v3.pdf /tmp/react.txt
 ```
 

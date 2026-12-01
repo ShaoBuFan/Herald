@@ -33,7 +33,8 @@ import {
  */
 const here = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(here, "..", "..");
-const repositoryRoot = path.resolve(projectRoot, "..");
+// 项目已于 2026-11-30 移入 archive/，仓库根比项目根高两层
+const repositoryRoot = path.resolve(projectRoot, "..", "..");
 loadEnvFiles([
   path.join(process.cwd(), ".env"),
   path.join(projectRoot, ".env"),

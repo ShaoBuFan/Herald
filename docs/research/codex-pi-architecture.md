@@ -23,6 +23,8 @@
 
 **规模口径**：行数包含测试、文档注释与生成代码；Codex 的行数覆盖 `codex-rs/` 下全部 crate（统计时 `vendor/`、`third_party/` 下没有 `.rs` 文件），未包含仓库外的依赖。这些数字只用于说明量级，不用于比较「效率」。CodeCLI 的 144 例本次**没有运行**。
 
+> **过时提示（2026-12-01）**：上表 CodeCLI 的「144 例」「61 个源文件，约 8.7k 行」是调研日（2026-11-19）的快照。归档时（2026-11-22）默认套件已增至 196 例，且新增了 `src/core-v2/` 与 `src/dev/`；现行数字以 [`archive/02-typescript-codecli/README.md`](../../archive/02-typescript-codecli/README.md) 为准。本文其余对 CodeCLI 的描述仍按调研日的快照，引用时注意。
+
 ---
 
 ## 2. Codex：内核即服务
@@ -577,9 +579,9 @@ Pi 关键文件：
 | 架构说明 | `packages/coding-agent/docs/how-pi-works.md` |
 | 压缩 | `packages/coding-agent/docs/compaction.md`、`src/core/compaction/` |
 
-CodeCLI 关键文件：
+CodeCLI 关键文件（路径按 2026-11-30 归档后的位置；调研时项目尚在仓库根的 `codecli/`，对应关系是 `src/…` → `archive/02-typescript-codecli/src/…`）：
 
-| 主题 | 位置 |
+| 主题 | 位置（相对 `archive/02-typescript-codecli/`） |
 |---|---|
 | 循环/事件 | `src/core/agent.ts`、`src/core/events.ts` |
 | 消息/请求 | `src/core/models.ts`、`src/core/request.ts` |

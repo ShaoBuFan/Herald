@@ -26,7 +26,7 @@ ReAct 这条线的三份文件**不是并列的**，而是一条主线的三段�
 
 | 顺序 | 文件 | 讲什么 | 证据层级 |
 |---|---|---|---|
-| 1 | [`react-lineage.md`](react-lineage.md) | **ReAct 之后**：它的提示技巧怎么被原生工具调用（2023-06）与受训练的思考通道先后替换；2023 年无界循环的五条失败机制 | **初版，未经 PDF 逐条复核** |
+| 1 | [`react-lineage.md`](react-lineage.md) | **ReAct 之后**：它的提示技巧怎么被原生工具调用（2023-06）与受训练的思考通道先后替换；2023 年无界循环的五条失败机制 | **部分复核**：§2/§3/§4/§9 关于 ReAct 自身的部分已是 PDF 正文级（见该文 §11 补记）；§5 批评线、§6–§8 的非论文材料仍为二手或未验证 |
 | 2 | [`react-prehistory.md`](react-prehistory.md) | **ReAct 之前**：推理线与行动线各自走到哪、ReAct 继承了谁、否决了什么 | 七篇 PDF 逐条核对 |
 | 3 | [`paper-reading-map.md`](paper-reading-map.md) | **怎么读原始论文**：依赖图、引用矩阵、阅读顺序、尚未取到的 8 篇 | 引用边从 PDF 参考文献表逐条提取 |
 
@@ -41,7 +41,8 @@ ReAct 这条线的三份文件**不是并列的**，而是一条主线的三段�
 | 文件 | 讲什么 | 证据层级 |
 |---|---|---|
 | [`codex-pi-architecture.md`](codex-pi-architecture.md) | Codex 与 Pi 的内核、协议、工具并发、权限/沙箱、会话持久化对照；以及 CodeCLI 当前所处的位置 | **源码级静态阅读，未运行、未实测** |
-| [`aslead-chatgpt-plugin.md`](aslead-chatgpt-plugin.md) | Mattermost aslead-chatgpt 插件的调查：契约（代码级一手）、NRI aslead 归属判断、fake:mm 保真度对照 | **代码级一手 + 页面级一手（NRI 官网）+ 搜索级线索；插件本身无公开源码/文档** |
+
+> **已移除的一份**：`aslead-chatgpt-plugin.md`（Mattermost aslead-chatgpt 插件的调查，2026-11-22）于 2026-12-01 按作者决定从仓库删除——它持久化了一个非公开公司内部插件的端点路径与归属分析，不适合留在公开库。它回答的问题（「文本协议为什么存在」）的结论已由 `archive/01-python-chatcli/README.md` 的「Mattermost 文本协议」一节覆盖，不再单独成文。历史版本可在 git 历史中找到。
 
 **为什么单列**：它的证据来自两个仓库的源码与仓库内文档，不是论文；结论的时效性也更短（Codex 迭代很快）。不要把它和 ReAct 线的 PDF 级结论混在一起引用。
 
@@ -57,7 +58,9 @@ ReAct 这条线的三份文件**不是并列的**，而是一条主线的三段�
 
 ## 设计要点在哪
 
-每份正文末尾都有「对 Herald 的直接含义」一类的小节。**那是设计输入，不是研究结论**——[`../decisions/README.md`](../decisions/README.md) 的待决清单把它们逐条编了号，并标明每条的证据在哪一节。
+每份正文末尾都有「对 Herald 的直接含义」一类的小节。**那是设计输入，不是研究结论**——[`../decisions/README.md`](../decisions/README.md) 的待决清单把它们中与 Herald 主体直接相关的条目编了号，并标明每条的证据在哪一节。
+
+**覆盖范围（如实说明）**：目前进清单的是 `react-prehistory.md` §7 的全部 7 条与 `codex-pi-architecture.md` §7 的前 4 条；`codex-pi-architecture.md` §7 第 5–8 条（系统提示可回放、replay vs branch、压缩是内存还是事件、AGENTS.md 缝）与 `react-lineage.md` §10 的 4 条**尚未**进清单——它们仍在研究文件里，需要时再到原文取。
 
 研究文件里保留原文，是为了让每一条判断都能顺着上文读下来。**改动任一处的立场时，两处都要改。**
 

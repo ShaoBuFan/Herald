@@ -41,7 +41,7 @@ v1 与 app 层任何一行**的前提下，把 [`docs/decisions/README.md`](../.
 ## 跑法
 
 ```bash
-cd codecli
+cd archive/02-typescript-codecli
 pnpm test        # 全部离线测试（含 core-v2 的 40 个）
 pnpm typecheck   # tsc --noEmit
 ```
